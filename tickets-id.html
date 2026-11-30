@@ -385,6 +385,7 @@ function boot(){
 function onAuth(d){
   var u=(d&&d.user)||{};
   if(d && d.isDemoMode){ document.getElementById('body').innerHTML='<div class="empty">No disponible en modo demo (sin sesión real de Microsoft).</div>'; return; }
+  var _prevEmail=(S.user&&S.user.email)||'';
   S.user={ email:lc(u.correo), nombre:u.nombre||u.correo||'Usuario', esAdmin:!!u.esAdmin };
   S.completo=(d&&d.nivel==='completo')||!!u.esAdmin;
   applyModo();
@@ -393,6 +394,8 @@ function onAuth(d){
     S._loaded=true;
     loadDataInicial();
     if(!S._autoT){ S._autoT=setInterval(function(){ if(S.user && !document.querySelector('.modal-bg.show')){ loadData(true).catch(function(){}); } }, 60000); }
+  } else if(_prevEmail !== S.user.email && S._everLoaded){
+    try{ render(); }catch(e){}
   }
 }
 // El token de Microsoft puede no estar listo en el primer intento → reintenta en silencio unos segundos.
@@ -472,7 +475,7 @@ function render(){
 function renderLista(tipo){
   var body=document.getElementById('body'); var f=S.filtros||{}, me=S.user.email;
   var items;
-  if(tipo==='mis'){ items=S.tickets.filter(function(t){return t.solicitaCorreo===me;}); }
+  if(tipo==='mis'){ items = me ? S.tickets.filter(function(t){return t.solicitaCorreo===me;}) : []; }
   else { items=S.tickets.filter(function(t){ return ['Abierto','Concluido','Atendido','Cancelado'].indexOf(t.estatus)>=0; });
          if(S.soloMias) items=items.filter(function(t){ return t.usuarioCorreo===me || (t.participantes||[]).some(function(p){return lc(p.correo)===me;}); }); }
   items=items.filter(function(t){
