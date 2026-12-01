@@ -10243,6 +10243,7 @@ async function appLoadUserProfile() {
     });
 
     // 5. Verify access — puesto must map to a valid role
+    var _movilPuestoFallback = null; // puesto móvil derivado del PuestoID si no está en FT_UsuariosMovil
     var pIsAdmin = pFields.EsAdministrador === true || pFields.EsAdministrador === 'true';
     if (!baseRole) {
       // Admin General gets all 3 roles — can switch between all views
@@ -10263,12 +10264,13 @@ async function appLoadUserProfile() {
           var _moFound = _moCheck && (_moCheck.value||[]).find(function(i){
             return (i.fields.Email||'').toLowerCase() === email.toLowerCase();
           });
-          if (!_moFound) {
-            throw new Error('Tu puesto (' + (uFields.PuestoID||'?') + ') no tiene acceso a FabTracker.');
-          }
-          // Found in FT_UsuariosMovil — will be resolved in step 6
+          // Sin FabTracker NO es error: la app es multi-módulo. El acceso a Garantías/Tickets
+          // viene de FT_PuestosMovil según el puesto. Entramos como readonly y dejamos que el
+          // launcher muestre los módulos asignados. Si no está en FT_UsuariosMovil, usamos su
+          // PuestoID (de Usuarios) como puesto móvil para resolver sus pantallas.
           baseRole  = 'readonly';
           baseRoles = ['readonly'];
+          if (!_moFound) { _movilPuestoFallback = uFields.PuestoID || null; }
         } else {
           baseRole  = 'supervisor';
           baseRoles = ['supervisor'];
@@ -10285,7 +10287,7 @@ async function appLoadUserProfile() {
       role:       baseRole,
       roles:      baseRoles,   // array — soporta puestos con acceso dual
       esAdmin:    pIsAdmin,
-      puestoMovilID: null,
+      puestoMovilID: _movilPuestoFallback || null,
       canal_ntfy:    null,
       tema:       uFields.TemaPreferido || '',
       _spItemId:  userItem.id,
