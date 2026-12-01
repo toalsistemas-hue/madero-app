@@ -2970,7 +2970,8 @@ async function getToken(forceRefresh) {
   }
 }
 
-async function graphGet(endpoint, retry) {
+async function graphGet(endpoint, retry, _t429) {
+  _t429 = _t429 || 0;
   // Listas protegidas: las lecturas de colección se resuelven por el flujo (cuenta de servicio),
   // porque el usuario miembro ya no tiene permiso directo. Solo colecciones (/items o /items?...).
   if (typeof esListaProtegida === 'function' && esListaProtegida(endpoint)) {
@@ -3012,18 +3013,21 @@ async function graphGet(endpoint, retry) {
     throw new Error(`Graph ${res.status}: ${endpoint}`);
   }
 
-  // Si 503/429 (throttling SharePoint) — esperar 2s y reintentar una vez
-  if ((res.status === 503 || res.status === 429) && !retry) {
-    console.warn('GET throttling ('+res.status+'), reintentando en 2s...');
-    await new Promise(function(r){ setTimeout(r, 2000); });
-    return graphGet(endpoint, true);
+  // Si 503/429 (throttling SharePoint) — RESPETAR Retry-After y reintentar con back-off.
+  if ((res.status === 503 || res.status === 429) && _t429 < 5) {
+    var _ra = parseInt(res.headers.get('Retry-After')||'', 10);
+    if (isNaN(_ra)) _ra = Math.min((_t429+1)*5, 30);
+    console.warn('GET throttling ('+res.status+'), esperando '+_ra+'s... ('+endpoint.slice(0,60)+')');
+    await new Promise(function(r){ setTimeout(r, _ra*1000); });
+    return graphGet(endpoint, retry, _t429+1);
   }
 
   if (!res.ok) throw new Error(`Graph ${res.status}: ${endpoint}`);
   return res.json();
 }
 
-async function graphPatch(endpoint, body, retry) {
+async function graphPatch(endpoint, body, retry, _t429) {
+  _t429 = _t429 || 0;
   // Listas protegidas: las actualizaciones se hacen por el flujo (cuenta de servicio).
   if (typeof esListaProtegida === 'function' && esListaProtegida(endpoint)) {
     var _mp = endpoint.match(/\/lists\/([^\/?]+)\/items\/(\d+)/);
@@ -3045,11 +3049,13 @@ async function graphPatch(endpoint, body, retry) {
     return graphPatch(endpoint, body, true);
   }
 
-  // Si 503/429 (throttling SharePoint) — esperar 2s y reintentar una vez
-  if ((res.status === 503 || res.status === 429) && !retry) {
-    console.warn('PATCH throttling ('+res.status+'), reintentando en 2s...');
-    await new Promise(function(r){ setTimeout(r, 2000); });
-    return graphPatch(endpoint, body, true);
+  // Si 503/429 (throttling SharePoint) — RESPETAR Retry-After y reintentar con back-off.
+  if ((res.status === 503 || res.status === 429) && _t429 < 5) {
+    var _ra = parseInt(res.headers.get('Retry-After')||'', 10);
+    if (isNaN(_ra)) _ra = Math.min((_t429+1)*5, 30);
+    console.warn('PATCH throttling ('+res.status+'), esperando '+_ra+'s...');
+    await new Promise(function(r){ setTimeout(r, _ra*1000); });
+    return graphPatch(endpoint, body, retry, _t429+1);
   }
 
   // Si 409 Conflict (etag/lock conflict — item recently written) — esperar 1s y reintentar
@@ -6746,7 +6752,8 @@ async function ftSaveEstacion() {
 }
 
 // -- graphPost helper (not in platform) ----------------
-async function graphPost(endpoint, body, retry) {
+async function graphPost(endpoint, body, retry, _t429) {
+  _t429 = _t429 || 0;
   // Listas protegidas: las creaciones se hacen por el flujo (cuenta de servicio).
   if (typeof esListaProtegida === 'function' && esListaProtegida(endpoint)) {
     var _mc = endpoint.match(/\/lists\/([^\/?]+)\/items(?:\?|$)/);
@@ -6760,11 +6767,13 @@ async function graphPost(endpoint, body, retry) {
     body: JSON.stringify(body),
   });
   if (res.status === 401 && !retry) { state.token = null; await getToken(true); return graphPost(endpoint, body, true); }
-  // 503/429 (throttling SharePoint) — esperar 2s y reintentar una vez
-  if ((res.status === 503 || res.status === 429) && !retry) {
-    console.warn('POST throttling ('+res.status+'), reintentando en 2s...');
-    await new Promise(function(r){ setTimeout(r, 2000); });
-    return graphPost(endpoint, body, true);
+  // 503/429 (throttling SharePoint) — RESPETAR Retry-After y reintentar con back-off.
+  if ((res.status === 503 || res.status === 429) && _t429 < 5) {
+    var _ra = parseInt(res.headers.get('Retry-After')||'', 10);
+    if (isNaN(_ra)) _ra = Math.min((_t429+1)*5, 30);
+    console.warn('POST throttling ('+res.status+'), esperando '+_ra+'s...');
+    await new Promise(function(r){ setTimeout(r, _ra*1000); });
+    return graphPost(endpoint, body, retry, _t429+1);
   }
   if (!res.ok) { const err = await res.text(); throw new Error('Graph POST ' + res.status + ': ' + err.slice(0,200)); }
   return res.json();
@@ -8084,7 +8093,7 @@ async function ftLoadDataFromSP() {
         //  • Graph directo (el usuario tiene permiso) → NO consume Power Automate → refresco corto (~12s).
         //  • Flujo (sin permiso Graph) → cada ejecución cuesta una acción de Power Automate → mantener ~55s.
         var _opsPorGraph = !!(window._graphCap && window._graphCap['FT_Operaciones'] === true);
-        var _opsThrottle = _opsPorGraph ? 25000 : 75000;
+        var _opsThrottle = _opsPorGraph ? 45000 : 120000;
         if (window._coordLastOpsRead && (Date.now() - window._coordLastOpsRead) < _opsThrottle) return;
         window._coordLastOpsRead = Date.now();
         // Firma de contenido de las operaciones. Antes se usaba lastModifiedDateTime (solo disponible
