@@ -17980,6 +17980,13 @@ async function _tableroCfgSave(cfg){
   }
   // Limpiar registros sobrantes de una configuración anterior más larga.
   for(var t2 in byTitle){ if(_tbcfgIdx(t2)>=chunks.length){ try{ await graphPatch('sites/'+sid+'/lists/Configuracion/items/'+byTitle[t2].id+'/fields',{Valor:''}); }catch(e){} } }
+  // Verificación: releer y confirmar que el JSON guardado es válido y completo (evita dejar config a medias).
+  try{
+    var _chk = await _tableroCfgLoad();
+    if(JSON.stringify((_chk&&_chk.estaciones)||[]) !== JSON.stringify(cfg.estaciones||[])){
+      throw new Error('La configuración no quedó completa en SharePoint. Vuelve a guardar.');
+    }
+  }catch(_ve){ throw _ve; }
 }
 
 // ── Pantalla de gestión ──
