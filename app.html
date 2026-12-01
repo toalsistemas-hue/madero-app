@@ -2611,7 +2611,9 @@ async function appRenderLauncher() {
     return null;
   }
 
-  var pantallas = APP_PANTALLAS_FALLBACK;
+  // Por defecto, SIN módulos. Nunca mostramos FabTracker/Monitor "por si acaso":
+  // si el usuario no tiene acceso o no se puede determinar, el menú queda vacío.
+  var pantallas = [];
   var _resolved = false;   // true solo si la lectura del puesto tuvo éxito
   var _readFailed = false; // true si alguna lectura de SP falló (throttling/permiso)
   try {
@@ -2657,7 +2659,7 @@ async function appRenderLauncher() {
         _resolved = true;
       }
     } else {
-      // Usuario sin puesto móvil: el fallback es la respuesta correcta.
+      // Usuario sin puesto móvil asignado: menú vacío (sin acceso a pantallas).
       _resolved = true;
     }
   } catch(e) {
@@ -2681,6 +2683,20 @@ async function appRenderLauncher() {
     var _cache = _lauLeerCache();
     if (_cache) { pantallas = _cache; console.warn('[Launcher] Usando menú en caché por fallo de lectura.'); }
   }
+
+  // FabTracker + Monitor: visibles solo para quien tiene un ROL REAL de FabTracker
+  // (supervisor/calidad) o es administrador. Un usuario 'readonly' (p. ej. solo Garantías)
+  // NO los ve. Los módulos asignados por puesto (Garantías/Tickets) ya vienen de arriba.
+  try{
+    var _rol = (APP_USER_PROFILE && APP_USER_PROFILE.role) || '';
+    var _tieneFabTracker = (APP_USER_PROFILE && APP_USER_PROFILE.esAdmin) ||
+      (_rol && _rol !== 'readonly' && APP_ROLE_CONFIG[_rol]);
+    function _yaTiene(id){ return pantallas.some(function(p){ return (p.PantallaID||p.pantallaID)===id; }); }
+    if (_tieneFabTracker) {
+      if (!_yaTiene('FabTracker'))      pantallas = pantallas.concat([APP_PANTALLAS_REGISTRY['FabTracker']]);
+      if (!_yaTiene('MonitorEstacion')) pantallas = pantallas.concat([APP_PANTALLAS_REGISTRY['MonitorEstacion']]);
+    }
+  }catch(_f){}
 
   // Garantías móvil: para administradores, añadir el acceso aunque no esté en su puesto (para pruebas/soporte).
   // Para el técnico, agrégala como pantalla en FT_PantallasMovil y asígnala a su puesto móvil.
@@ -2708,6 +2724,18 @@ async function appRenderLauncher() {
 
   if (loading) loading.style.display = 'none';
   if (!grid) return;
+
+  // Sin módulos: mostrar mensaje (nunca FabTracker/Monitor por defecto).
+  if (!pantallas.length) {
+    var _msg = _readFailed
+      ? 'No se pudieron cargar tus módulos. Revisa tu conexión e inténtalo de nuevo; si continúa, contacta al administrador.'
+      : 'No tienes módulos asignados. Contacta al administrador para solicitar acceso.';
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:36px 18px;color:#8b949e;">' +
+      '<div style="font-size:2rem;margin-bottom:10px;">🔒</div>' +
+      '<div style="font-size:.85rem;line-height:1.5;">'+_msg+'</div>' +
+      '</div>';
+    return;
+  }
 
   // Renderizar grid de apps (siempre mostramos el launcher aunque haya 1 pantalla)
   grid.innerHTML = pantallas.map(function(p) {
