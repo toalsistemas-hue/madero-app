@@ -17960,8 +17960,11 @@ async function _tableroCfgLoad(){
     var items=res&&res.value?res.value:[];
     var parts=items.filter(function(i){ var t=((i.fields||i).Title)||''; return _tbcfgIsKey(t); });
     if(!parts.length) return Object.assign({}, _TABLERO_CFG_DEFAULT);
-    parts.sort(function(a,b){ return _tbcfgIdx(((a.fields||a).Title)||'') - _tbcfgIdx(((b.fields||b).Title)||''); });
-    var val=parts.map(function(p){ return ((p.fields||p).Valor)||''; }).join('');
+    // Deduplicar por índice: si hay varias filas del mismo chunk (p. ej. varias 'tablero_config'),
+    // usar SOLO la más reciente (mayor id). Antes se concatenaban todas → JSON inválido.
+    var byIdx={};
+    parts.forEach(function(p){ var f=p.fields||p; var idx=_tbcfgIdx(f.Title||''); var id=parseInt(p.id||f.ID||0)||0; if(!byIdx[idx] || id>byIdx[idx]._id){ byIdx[idx]={val:(f.Valor||''), _id:id}; } });
+    var val=Object.keys(byIdx).map(Number).sort(function(a,b){return a-b;}).map(function(i){ return byIdx[i].val; }).join('');
     try{ return Object.assign({}, _TABLERO_CFG_DEFAULT, JSON.parse(val||'{}')); }catch(e){ console.warn('[Tablero] JSON config inválido'); }
   }catch(e){ console.warn('[Tablero] load cfg', e&&e.message); }
   return Object.assign({}, _TABLERO_CFG_DEFAULT);
@@ -17971,8 +17974,11 @@ async function _tableroCfgSave(cfg){
   var val=JSON.stringify(cfg);
   var chunks=[]; for(var i=0;i<val.length;i+=_TBCFG_CHUNK) chunks.push(val.substr(i,_TBCFG_CHUNK));
   if(!chunks.length) chunks=[''];
-  var res=await graphGet('sites/'+sid+'/lists/Configuracion/items?$expand=fields&$top=500').catch(function(){return null;});
-  var byTitle={}; (res&&res.value?res.value:[]).forEach(function(it){ var t=(it.fields&&it.fields.Title)||''; if(_tbcfgIsKey(t)) byTitle[t]=it; });
+  // Leer existentes SIN swallow: si la lectura falla (throttling), que lance para NO crear
+  // duplicados a ciegas (ese era el bug que llenó la lista de filas 'tablero_config').
+  var res=await graphGet('sites/'+sid+'/lists/Configuracion/items?$expand=fields&$top=500');
+  var byTitle={}, dups=[];
+  (res&&res.value?res.value:[]).forEach(function(it){ var t=(it.fields&&it.fields.Title)||''; if(_tbcfgIsKey(t)){ if(byTitle[t]){ dups.push(it.id); } else byTitle[t]=it; } });
   for(var c=0;c<chunks.length;c++){
     var title=c===0?_TBCFG_KEY:(_TBCFG_KEY+'#'+c);
     if(byTitle[title]){ await graphPatch('sites/'+sid+'/lists/Configuracion/items/'+byTitle[title].id+'/fields',{Valor:chunks[c]}); }
@@ -17980,6 +17986,8 @@ async function _tableroCfgSave(cfg){
   }
   // Limpiar registros sobrantes de una configuración anterior más larga.
   for(var t2 in byTitle){ if(_tbcfgIdx(t2)>=chunks.length){ try{ await graphPatch('sites/'+sid+'/lists/Configuracion/items/'+byTitle[t2].id+'/fields',{Valor:''}); }catch(e){} } }
+  // Borrar las filas DUPLICADAS (mismo Title) creadas por guardados previos fallidos.
+  for(var d=0; d<dups.length; d++){ try{ await graphDelete('sites/'+sid+'/lists/Configuracion/items/'+dups[d]); }catch(e){} }
 }
 
 // ── Pantalla de gestión ──
