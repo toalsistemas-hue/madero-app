@@ -2665,6 +2665,14 @@ async function appRenderLauncher() {
     _readFailed = true;
   }
 
+  try {
+    console.log('[Launcher] email:', (APP_USER_PROFILE&&APP_USER_PROFILE.email),
+      '| puestoMovilID:', (APP_USER_PROFILE&&APP_USER_PROFILE.puestoMovilID),
+      '| pantallasMovil:', (APP_USER_PROFILE&&APP_USER_PROFILE.pantallasMovil),
+      '| resuelto:', _resolved, '| falloLectura:', _readFailed,
+      '| menu:', pantallas.map(function(p){return p.PantallaID||p.pantallaID;}));
+  } catch(e){}
+
   if (_resolved) {
     // Lectura buena → recordar este menú para futuros arranques con throttling.
     try { localStorage.setItem(_lauCacheKey, JSON.stringify(pantallas)); } catch(e){}
@@ -10163,7 +10171,7 @@ async function appLoadUserProfile() {
             role:         'readonly',
             roles:        ['readonly'],
             esAdmin:      false,
-            puestoMovilID: _mof.PuestoMovilID || null,
+            puestoMovilID: _mof.PuestoMovilID || _mof.PuestoID || _mof.Puesto || _mof.PuestoMovil || null,
             canal_ntfy:   _mof.Canal_Ntfy || null,
           };
           // Resolve role from FT_PuestosMovil
@@ -10298,7 +10306,7 @@ async function appLoadUserProfile() {
         var mFields = movilRes.value[0].fields;
         if (mFields.Activo_App === false) throw new Error('Usuario sin acceso a la app móvil.');
         APP_USER_PROFILE.canal_ntfy    = mFields.Canal_Ntfy    || null;
-        APP_USER_PROFILE.puestoMovilID = mFields.PuestoMovilID || null;
+        APP_USER_PROFILE.puestoMovilID = mFields.PuestoMovilID || mFields.PuestoID || mFields.Puesto || mFields.PuestoMovil || null;
 
         // Determine role(s) from FT_PuestosMovil using the puesto name
         if (APP_USER_PROFILE.puestoMovilID) {
