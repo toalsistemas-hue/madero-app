@@ -6760,6 +6760,12 @@ async function graphPost(endpoint, body, retry) {
     body: JSON.stringify(body),
   });
   if (res.status === 401 && !retry) { state.token = null; await getToken(true); return graphPost(endpoint, body, true); }
+  // 503/429 (throttling SharePoint) — esperar 2s y reintentar una vez
+  if ((res.status === 503 || res.status === 429) && !retry) {
+    console.warn('POST throttling ('+res.status+'), reintentando en 2s...');
+    await new Promise(function(r){ setTimeout(r, 2000); });
+    return graphPost(endpoint, body, true);
+  }
   if (!res.ok) { const err = await res.text(); throw new Error('Graph POST ' + res.status + ': ' + err.slice(0,200)); }
   return res.json();
 }
@@ -6819,7 +6825,7 @@ function _graphCapSave(){ try{ localStorage.setItem(_graphCapKey(), JSON.stringi
 async function _spGraphLeerLista(lista, top){
   const sid = await getSiteId();
   const token = await getToken();
-  var url='https://graph.microsoft.com/v1.0/sites/'+sid+'/lists/'+encodeURIComponent(lista)+'/items?$expand=fields&$top=200';
+  var url='https://graph.microsoft.com/v1.0/sites/'+sid+'/lists/'+encodeURIComponent(lista)+'/items?$expand=fields&$top=5000';
   var out=[], guard=0, retries=0;
   while(url && guard<500){
     guard++;

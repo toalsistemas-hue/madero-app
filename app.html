@@ -4309,15 +4309,48 @@ async function appOmitirOp(sap, opId) {
   // mientras SharePoint termina de propagar el cambio.
   op._localStatus = 'omitida'; op._localStatusAt = Date.now();
   renderApp();
+  var _persisted = false;
   try {
     // Esperar a que termine el guardado en SP antes de permitir otra omisión
     if (typeof appSaveOpToSP === 'function') { await appSaveOpToSP(sap, opId); }
+    // GARANTÍA: leer la fila real en SP y confirmar que quedó 'omitida' (evita el revert por
+    // _spId viejo o filas duplicadas). Si alguna fila sigue en otro estatus, la corrige.
+    _persisted = await _appEnsureOmit(sap, opId, _omitCmt);
     if (typeof fireSync === 'function') fireSync('app', 'op_omitida', {of_sap: sap, op_id: opId});
   } catch(e){ console.warn('SP omitir error:', e.message); }
   finally {
     _appOmitiendo = false;
     _appHideOmitOverlay();
   }
+  if (!_persisted) {
+    // No se pudo confirmar en SharePoint → avisar y refrescar el estado real para no dejar un falso 'omitida'.
+    alert('⚠️ No se pudo confirmar la omisión en SharePoint. Verifica tu conexión e inténtalo de nuevo.');
+    op._localStatus = null; op._localStatusAt = 0;
+  }
+}
+// Lee las filas de FT_Operaciones de esta operación y garantiza que queden en 'omitida'.
+// Devuelve true si al menos una fila quedó/estaba en 'omitida'.
+async function _appEnsureOmit(sap, opId, comment){
+  try{
+    var res = await appFlowGet('FT_Operaciones', 15000);
+    var items = (res.value||[]).filter(function(it){ var f=it.fields||{}; return (f.OF_SAP===sap) && (f.Op_ID===opId); });
+    if(!items.length) return false;
+    var _ok=false, _firstId=null;
+    for(var i=0;i<items.length;i++){
+      var it=items[i]; var f=it.fields||{};
+      if(_firstId===null) _firstId=it.id;
+      if((f.Status||'')==='omitida'){ _ok=true; continue; }
+      try{
+        await appFlowEscribir('FT_Operaciones','actualizar', parseInt(it.id), { Status:'omitida', OmitComment:(comment||f.OmitComment||'') });
+        _ok=true;
+      }catch(e){ console.warn('[ensureOmit] patch', it.id, e&&e.message); }
+    }
+    // Asegurar que la op en memoria tenga el _spId correcto para futuros guardados.
+    var of=DB.activeOFs.find(function(a){return a.of_sap===sap;});
+    var op=of?of.ops.find(function(o){return o.id===opId;}):null;
+    if(op && _firstId!=null) op._spId=_firstId;
+    return _ok;
+  }catch(e){ console.warn('[ensureOmit]', e&&e.message); return false; }
 }
 
 function appStartOp(sap,opId){
@@ -8297,7 +8330,7 @@ function _appGraphCapSave(){ try{ localStorage.setItem(_appGraphCapKey(), JSON.s
 // Lectura de toda la lista por Graph directo con paginación (@odata.nextLink).
 async function _appSpGraphLeerLista(lista, top){
   var sid=await appGetSiteId(); var token=await appGetToken();
-  var url='https://graph.microsoft.com/v1.0/sites/'+sid+'/lists/'+encodeURIComponent(lista)+'/items?$expand=fields&$top=200';
+  var url='https://graph.microsoft.com/v1.0/sites/'+sid+'/lists/'+encodeURIComponent(lista)+'/items?$expand=fields&$top=5000';
   var out=[], guard=0, retries=0;
   while(url && guard<500){
     guard++;
