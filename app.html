@@ -2558,8 +2558,8 @@ var APP_PANTALLAS_REGISTRY = {
   'Garantias':          { PantallaID:'Garantias',          Nombre:'Garantías',            Icono_App:'🛡️', Descripcion:'Seguimiento de garantías', Color:'#00528b' },
   'TicketsIngenieria':  { PantallaID:'TicketsIngenieria',  Nombre:'Tickets',              Icono_App:'🛠️', Descripcion:'Tickets de Ingeniería', Color:'#00528b' },
   'SolicitarTicket':    { PantallaID:'SolicitarTicket',    Nombre:'Solicitar Ticket',     Icono_App:'📝', Descripcion:'Levantar un ticket a Ingeniería', Color:'#1565C0' },
-  'TicketsIyD':         { PantallaID:'TicketsIyD',         Nombre:'Tickets I+D',          Icono_App:'🔬', Descripcion:'Tickets de I+D', Color:'#00528b' },
-  'SolicitarTicketIyD': { PantallaID:'SolicitarTicketIyD', Nombre:'Solicitar Ticket I+D', Icono_App:'📝', Descripcion:'Levantar un ticket a I+D', Color:'#1565C0' }
+  'TicketsIyD':         { PantallaID:'TicketsIyD',         Nombre:'Tickets Proyectos',          Icono_App:'🔬', Descripcion:'Tickets de Proyectos', Color:'#00528b' },
+  'SolicitarTicketIyD': { PantallaID:'SolicitarTicketIyD', Nombre:'Solicitar Ticket Proyectos', Icono_App:'📝', Descripcion:'Levantar un ticket a Proyectos', Color:'#1565C0' }
 };
 function _appPantIdNorm(x){ return (typeof x === 'string') ? x : (x && (x.pantallaID||x.PantallaID||x.id)) || ''; }
 
@@ -2715,10 +2715,10 @@ async function appRenderLauncher() {
   }catch(_t){}
   try{
     if(APP_USER_PROFILE && APP_USER_PROFILE.esAdmin && !pantallas.some(function(p){ return (p.PantallaID||p.pantallaID)==='TicketsIyD'; })){
-      pantallas = pantallas.concat([{ PantallaID:'TicketsIyD', Nombre:'Tickets I+D', Icono_App:'🔬', Descripcion:'Tickets de I+D (técnico)', Color:'#00528b' }]);
+      pantallas = pantallas.concat([{ PantallaID:'TicketsIyD', Nombre:'Tickets Proyectos', Icono_App:'🔬', Descripcion:'Tickets de Proyectos (técnico)', Color:'#00528b' }]);
     }
     if(APP_USER_PROFILE && APP_USER_PROFILE.esAdmin && !pantallas.some(function(p){ return (p.PantallaID||p.pantallaID)==='SolicitarTicketIyD'; })){
-      pantallas = pantallas.concat([{ PantallaID:'SolicitarTicketIyD', Nombre:'Solicitar Ticket I+D', Icono_App:'📝', Descripcion:'Levantar un ticket a I+D', Color:'#1565C0' }]);
+      pantallas = pantallas.concat([{ PantallaID:'SolicitarTicketIyD', Nombre:'Solicitar Ticket Proyectos', Icono_App:'📝', Descripcion:'Levantar un ticket a Proyectos', Color:'#1565C0' }]);
     }
   }catch(_i){}
 
@@ -8752,7 +8752,7 @@ function idtMobileOpen(modo){
   var esSol=(modo==='solicitar');
   var oid=esSol?'sidt-mobile-overlay':'idt-mobile-overlay';
   var iid=esSol?'sidt-mobile-iframe':'idt-mobile-iframe';
-  var titulo=esSol?'Solicitar Ticket I+D':'Tickets I+D';
+  var titulo=esSol?'Solicitar Ticket Proyectos':'Tickets Proyectos';
   var src=esSol?'tickets-id.html?modo=solicitar':'tickets-id.html';
   var ov=document.getElementById(oid);
   if(!ov){

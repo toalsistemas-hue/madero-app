@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tickets I+D — Madero Equipos</title>
+<title>Tickets Proyectos — Madero Equipos</title>
 <style>
 :root{
   --bg:#0a0e14; --panel:#0f1824; --card:#111c2b; --border:rgba(255,255,255,.1);
@@ -104,6 +104,13 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit;}
 
 /* Ticket list */
 .tkt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;}
+.tkt-table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--r,10px);}
+.tkt-table{width:100%;border-collapse:collapse;font-size:.82rem;color:var(--text);}
+.tkt-table th{text-align:left;padding:9px 12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap;}
+.tkt-table td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.tkt-table tbody tr{cursor:pointer;}
+.tkt-table tbody tr:hover{background:var(--panel);}
+.tkt-table .mono{font-family:monospace;font-weight:700;color:var(--accent-l);}
 .tkt-card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:13px 14px;cursor:pointer;transition:border-color .15s;}
 .tkt-card:hover{border-color:rgba(88,166,255,.45);}
 .tkt-card .folio{font-size:.66rem;color:var(--muted);font-weight:700;letter-spacing:.3px;}
@@ -168,7 +175,7 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit;}
 <div id="app">
   <div class="topbar">
     <div class="tb-brand" style="flex:0 0 auto;">
-      <div class="ttl">🔬 Tickets I+D</div>
+      <div class="ttl">🔬 Tickets Proyectos</div>
       <div class="sub">Soporte y seguimiento de solicitudes</div>
     </div>
     <nav class="tabs" id="nav-tabs" style="display:flex;gap:6px;flex:1;flex-wrap:wrap;">
@@ -376,7 +383,7 @@ async function listDelete(lista,id){ return spCall('delete',{lista:lista, itemId
 
 function boot(){
   var par=_parent();
-  if(!par){ document.getElementById('body').innerHTML='<div class="empty">Esta pantalla se abre embebida desde el portal. Entra desde el módulo de I+D.</div>'; return; }
+  if(!par){ document.getElementById('body').innerHTML='<div class="empty">Esta pantalla se abre embebida desde el portal. Entra desde el módulo de Proyectos.</div>'; return; }
   par.postMessage({ type:'IDT_READY' }, '*');
   try{ par.postMessage({ type:'GET_THEME' }, '*'); }catch(e){}
   setTimeout(function(){ if(!S.user){ par.postMessage({ type:'IDT_READY' }, '*'); } }, 1200);
@@ -500,9 +507,10 @@ function renderLista(tipo){
     +'<select class="inp" onchange="S.filtros.tipo=this.value;render();">'+tiposOpt+'</select>'
     +((tipo==='mis')?'':'<label class="chk-lbl"><input type="checkbox" '+(S.soloMias?'checked':'')+' onchange="S.soloMias=this.checked;render();"> Solo mis tickets</label>')
     +'<button class="btn btn-sm btn-ghost" onclick="S.filtros={};S.soloMias=false;render();">Limpiar</button>'
+    +btnVistaHTML()
   +'</div>';
   if(!items.length){ h+='<div class="empty">No hay tickets que coincidan.</div>'; body.innerHTML=h; return; }
-  h+='<div class="tkt-grid">'+items.map(cardHTML).join('')+'</div>';
+  h+=renderItemsHTML(items);
   body.innerHTML=h;
 }
 function renderSolicitudes(){
@@ -511,7 +519,32 @@ function renderSolicitudes(){
   items.sort(function(a,b){ return (new Date(a.fechaRegistro||0))-(new Date(b.fechaRegistro||0)); });
   document.getElementById('h-sub').textContent=items.length+' solicitud(es) pendiente(s)';
   if(!items.length){ body.innerHTML='<div class="empty">No hay solicitudes pendientes por atender. 🎉</div>'; return; }
-  body.innerHTML='<div class="tkt-grid">'+items.map(cardHTML).join('')+'</div>';
+  body.innerHTML='<div class="flt" style="justify-content:flex-end;">'+btnVistaHTML()+'</div>'+renderItemsHTML(items);
+}
+/* ---------- vista lista / iconos ---------- */
+function _vistaModo(){ if(!S.vistaModo){ try{ S.vistaModo=localStorage.getItem('tkt_vista')||'iconos'; }catch(e){ S.vistaModo='iconos'; } } return S.vistaModo; }
+function toggleVista(){ S.vistaModo=(_vistaModo()==='lista')?'iconos':'lista'; try{ localStorage.setItem('tkt_vista',S.vistaModo); }catch(e){} render(); }
+function btnVistaHTML(){ return '<button class="btn btn-sm" onclick="toggleVista()" title="Cambiar entre vista de iconos y lista">'+(_vistaModo()==='lista'?'🔳 Iconos':'📋 Lista')+'</button>'; }
+function renderItemsHTML(items){ return (_vistaModo()==='lista') ? listaTablaHTML(items) : ('<div class="tkt-grid">'+items.map(cardHTML).join('')+'</div>'); }
+function listaTablaHTML(items){
+  var h='<div class="tkt-table-wrap"><table class="tkt-table"><thead><tr>'
+    +'<th>Folio</th><th>Fecha</th><th>Tipo</th><th>Estatus</th><th>Prioridad</th><th>Solicita</th><th>Depto.</th><th>Técnico</th><th>Art./Part.</th></tr></thead><tbody>';
+  items.forEach(function(t){
+    var nParts=(t.participantes||[]).length, nArts=(t.articulos||[]).length;
+    h+='<tr onclick="abrirTicket(\''+t.id+'\')">'
+      +'<td class="mono">'+esc(t.folio)+'</td>'
+      +'<td>'+fmtDT(t.fechaRegistro)+'</td>'
+      +'<td>'+esc(t.tipo||'—')+'</td>'
+      +'<td><span class="st" style="background:'+hex2rgba(EST_COLOR[t.estatus],.16)+';color:'+(EST_COLOR[t.estatus]||'#888')+'">'+esc(t.estatus)+'</span></td>'
+      +'<td><span class="tag" style="background:'+hex2rgba(PRIO_COLOR[t.prioridad],.16)+';color:'+(PRIO_COLOR[t.prioridad]||'#888')+'">'+esc(t.prioridad)+'</span></td>'
+      +'<td>'+esc(t.solicita||'—')+'</td>'
+      +'<td>'+esc(t.departamento||'—')+'</td>'
+      +'<td>'+esc(t.usuarioNombre||'—')+'</td>'
+      +'<td>'+((nArts||t.articulosOtro)?(t.articulosOtro?'Otro':nArts+' art.'):'—')+(nParts?(' · '+nParts+'p'):'')+'</td>'
+      +'</tr>';
+  });
+  h+='</tbody></table></div>';
+  return h;
 }
 function cardHTML(t){
   var nParts=(t.participantes||[]).length, nArts=(t.articulos||[]).length;
@@ -559,12 +592,12 @@ async function descargarReporteTickets(){
     function hdrRowStyle(row,n){ row.eachCell(function(c){ c.fill={type:'pattern',pattern:'solid',fgColor:{argb:BLUE}}; c.font={bold:true,color:{argb:WHITE}}; c.alignment={vertical:'middle'}; c.border=borderAll; }); }
     function bordea(ws,r1,r2,c1,c2){ for(var r=r1;r<=r2;r++){ var row=ws.getRow(r); for(var c=c1;c<=c2;c++){ row.getCell(c).border=borderAll; } } }
 
-    var wb=new ExcelJS.Workbook(); wb.creator='Tickets I+D'; wb.created=new Date();
+    var wb=new ExcelJS.Workbook(); wb.creator='Tickets Proyectos'; wb.created=new Date();
 
     /* ---- Hoja Resumen ---- */
     var ws=wb.addWorksheet('Resumen');
     ws.columns=[{width:38},{width:14},{width:14},{width:16},{width:14}];
-    ws.mergeCells('A1:E1'); var c1=ws.getCell('A1'); c1.value='Reporte de Tickets — I+D'; c1.font={bold:true,size:15};
+    ws.mergeCells('A1:E1'); var c1=ws.getCell('A1'); c1.value='Reporte de Tickets — Proyectos'; c1.font={bold:true,size:15};
     ws.mergeCells('A2:E2'); ws.getCell('A2').value='Periodo: '+periodoLbl()+'   ·   Generado: '+fmtDT(hoy.toISOString());
     if(!S.completo){ ws.mergeCells('A3:E3'); ws.getCell('A3').value='(Solo tus tickets y en los que participas)'; ws.getCell('A3').font={italic:true,color:{argb:'FF8094A6'}}; }
     var rk=S.completo?4:5;
