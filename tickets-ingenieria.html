@@ -221,7 +221,7 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit;}
       <div class="fld" id="row-libre" style="display:none;"><label>Solicita (nombre) <span class="req">*</span></label><input class="inp" id="f-solicita" placeholder="Nombre de quien solicita"></div>
       <div class="grid2">
         <div class="fld"><label>Departamento / Cliente <span class="req">*</span></label><input class="inp" id="f-depto" placeholder="Departamento interno o cliente"></div>
-        <div class="fld" id="fld-tecnico"><label>Técnico responsable <span class="req">*</span></label><select class="inp" id="f-tec"><option value="">Selecciona…</option></select></div>
+        <div class="fld" id="fld-tecnico"><label>Ingeniero responsable <span class="req">*</span></label><select class="inp" id="f-tec"><option value="">Selecciona…</option></select></div>
       </div>
       <div class="fld">
         <label>Número de artículo <span class="req">*</span> <span style="color:var(--muted);">(se busca la descripción en Articulos_Sap)</span></label>
@@ -326,7 +326,7 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit;}
   <div class="modal"><div class="modal-hd"><h3>Asignar solicitud</h3><button class="x" onclick="cerrar('m-asig')">✕</button></div>
     <div class="modal-bd">
       <div style="color:var(--dim);font-size:.82rem;margin-bottom:12px;" id="asig-info"></div>
-      <div class="fld" id="asig-tec-fld"><label>Técnico responsable <span class="req">*</span></label><select class="inp" id="asig-tec" onchange="renderAsigParts()"><option value="">Selecciona…</option></select></div>
+      <div class="fld" id="asig-tec-fld"><label>Ingeniero responsable <span class="req">*</span></label><select class="inp" id="asig-tec" onchange="renderAsigParts()"><option value="">Selecciona…</option></select></div>
       <div id="asig-tec-nota" style="display:none;background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.3);color:var(--accent-l);border-radius:8px;padding:9px 11px;font-size:.82rem;margin-bottom:12px;"></div>
       <div class="fld">
         <label>Participantes (ingenieros) <span style="color:var(--muted);">(opcional)</span></label>
@@ -358,6 +358,8 @@ var EVAL_TIPO_TICKET='Solicitud evaluación de artículos';
 // Modo de la pantalla: 'ing' (Ingeniería, por defecto) o 'solicitar' (usuarios de otros deptos).
 var MODO = (function(){ try{ return (new URLSearchParams(location.search).get('modo')==='solicitar')?'solicitar':'ing'; }catch(e){ return 'ing'; } })();
 var EST_COLOR={'En proceso':'#f59e0b','Abierto':'#58a6ff','Concluido':'#8b5cf6','Atendido':'#2ea043','Cancelado':'#ef4444','Rechazado':'#9ca3af'};
+var EST_LABEL={'En proceso':'Por asignar','Abierto':'En proceso','Concluido':'Pendiente de cierre'};
+function estLabel(s){return EST_LABEL[s]||s;}
 var PRIO_COLOR={'Urgente':'#ef4444','Alta':'#f59e0b','Media':'#d4a017','Baja':'#8b949e'};
 
 var S = { user:null, completo:false, view:'tickets', tickets:[], tipos:[], ingenieros:[], skills:[], soloMias:false, filtros:{}, partFiltroSkill:'', skillFiltro:'',
@@ -381,7 +383,7 @@ function toggleRepPart(k){ S.repExpPart=(S.repExpPart===k?'':k); render(); }
 function repDetalleHTML(dets,cols){
   if(!dets.length) return '<tr class="rep-det"><td colspan="'+cols+'" style="color:var(--muted);background:var(--bg);">Sin tickets.</td></tr>';
   dets=dets.slice().sort(function(a,b){ return (new Date(b.fechaRegistro||0))-(new Date(a.fechaRegistro||0)); });
-  var inner='<table class="rtab rtab-sub"><tr><th>Folio</th><th>Tipo</th><th>Descripción</th><th class="num">Mano de obra</th></tr>'
+  var inner='<table class="rtab rtab-sub"><tr><th>Folio</th><th>Tipo</th><th>Descripción</th><th class="num">Horas de resolución</th></tr>'
     +dets.map(function(t){ return '<tr><td>'+esc(t.folio)+'</td><td>'+esc(t.tipo||'—')+'</td><td>'+esc(t.descripcion||'—')+'</td><td class="num">'+(t.estatus==='Atendido'?fmtHrsNum(horasAtencion(t)):'—')+'</td></tr>'; }).join('')
     +'</table>';
   return '<tr class="rep-det"><td colspan="'+cols+'" style="background:var(--bg);padding:8px 10px;">'+inner+'</td></tr>';
@@ -552,7 +554,7 @@ function renderLista(tipo){
     +'<input class="inp" placeholder="🔎 Buscar folio, tipo, artículo…" value="'+esc(f.q||'')+'" oninput="S.filtros.q=this.value;render();" style="min-width:230px;">'
     +selMesHTML(selMA.mes,'setMesLista(this.value)')
     +selAnioHTML(selMA.anio,'setAnioLista(this.value)')
-    +'<select class="inp" onchange="S.filtros.est=this.value;render();"><option value="">Estatus: todos</option>'+estOpts.map(function(x){return '<option'+(f.est===x?' selected':'')+'>'+x+'</option>';}).join('')+'</select>'
+    +'<select class="inp" onchange="S.filtros.est=this.value;render();"><option value="">Estatus: todos</option>'+estOpts.map(function(x){return '<option value="'+esc(x)+'"'+(f.est===x?' selected':'')+'>'+esc(estLabel(x))+'</option>';}).join('')+'</select>'
     +'<select class="inp" onchange="S.filtros.prio=this.value;render();"><option value="">Prioridad: todas</option>'+['Urgente','Alta','Media','Baja'].map(function(x){return '<option'+(f.prio===x?' selected':'')+'>'+x+'</option>';}).join('')+'</select>'
     +'<select class="inp" onchange="S.filtros.tipo=this.value;render();">'+tiposOpt+'</select>'
     +((tipo==='mis')?'':'<label class="chk-lbl"><input type="checkbox" '+(S.soloMias?'checked':'')+' onchange="S.soloMias=this.checked;render();"> Solo mis tickets</label>')
@@ -572,20 +574,20 @@ function renderSolicitudes(){
   body.innerHTML='<div class="flt" style="justify-content:flex-end;">'+btnVistaHTML()+'</div>'+renderItemsHTML(items);
 }
 /* ---------- vista lista / iconos ---------- */
-function _vistaModo(){ if(!S.vistaModo){ try{ S.vistaModo=localStorage.getItem('tkt_vista')||'iconos'; }catch(e){ S.vistaModo='iconos'; } } return S.vistaModo; }
+function _vistaModo(){ if(!S.vistaModo){ try{ S.vistaModo=localStorage.getItem('tkt_vista')||'lista'; }catch(e){ S.vistaModo='iconos'; } } return S.vistaModo; }
 function toggleVista(){ S.vistaModo=(_vistaModo()==='lista')?'iconos':'lista'; try{ localStorage.setItem('tkt_vista',S.vistaModo); }catch(e){} render(); }
 function btnVistaHTML(){ return '<button class="btn btn-sm" onclick="toggleVista()" title="Cambiar entre vista de iconos y lista">'+(_vistaModo()==='lista'?'🔳 Iconos':'📋 Lista')+'</button>'; }
 function renderItemsHTML(items){ return (_vistaModo()==='lista') ? listaTablaHTML(items) : ('<div class="tkt-grid">'+items.map(cardHTML).join('')+'</div>'); }
 function listaTablaHTML(items){
   var h='<div class="tkt-table-wrap"><table class="tkt-table"><thead><tr>'
-    +'<th>Folio</th><th>Fecha</th><th>Tipo</th><th>Estatus</th><th>Prioridad</th><th>Solicita</th><th>Depto.</th><th>Técnico</th><th>Art./Part.</th></tr></thead><tbody>';
+    +'<th>Folio</th><th>Fecha</th><th>Tipo</th><th>Estatus</th><th>Prioridad</th><th>Solicita</th><th>Depto.</th><th>Ingeniero responsable</th><th>Art./Part.</th></tr></thead><tbody>';
   items.forEach(function(t){
     var nParts=(t.participantes||[]).length, nArts=(t.articulos||[]).length;
     h+='<tr onclick="abrirTicket(\''+t.id+'\')">'
       +'<td class="mono">'+esc(t.folio)+'</td>'
       +'<td>'+fmtDT(t.fechaRegistro)+'</td>'
       +'<td>'+esc(t.tipo||'—')+'</td>'
-      +'<td><span class="st" style="background:'+hex2rgba(EST_COLOR[t.estatus],.16)+';color:'+(EST_COLOR[t.estatus]||'#888')+'">'+esc(t.estatus)+'</span></td>'
+      +'<td><span class="st" style="background:'+hex2rgba(EST_COLOR[t.estatus],.16)+';color:'+(EST_COLOR[t.estatus]||'#888')+'">'+esc(estLabel(t.estatus))+'</span></td>'
       +'<td><span class="tag" style="background:'+hex2rgba(PRIO_COLOR[t.prioridad],.16)+';color:'+(PRIO_COLOR[t.prioridad]||'#888')+'">'+esc(t.prioridad)+'</span></td>'
       +'<td>'+esc(t.solicita||'—')+'</td>'
       +'<td>'+esc(t.departamento||'—')+'</td>'
@@ -602,11 +604,11 @@ function cardHTML(t){
     +'<div class="folio">'+esc(t.folio)+' · '+fmtDT(t.fechaRegistro)+'</div>'
     +'<div class="asunto">'+esc(t.tipo||'(sin tipo)')+'</div>'
     +'<div class="row">'
-      +'<span class="st" style="background:'+hex2rgba(EST_COLOR[t.estatus],.16)+';color:'+(EST_COLOR[t.estatus]||'#888')+'">'+esc(t.estatus)+'</span>'
+      +'<span class="st" style="background:'+hex2rgba(EST_COLOR[t.estatus],.16)+';color:'+(EST_COLOR[t.estatus]||'#888')+'">'+esc(estLabel(t.estatus))+'</span>'
       +'<span class="tag" style="background:'+hex2rgba(PRIO_COLOR[t.prioridad],.16)+';color:'+(PRIO_COLOR[t.prioridad]||'#888')+'">'+esc(t.prioridad)+'</span>'
     +'</div>'
     +'<div class="row"><span class="meta-l">🙋 '+esc(t.solicita||'—')+'</span><span class="meta-l">🏢 '+esc(t.departamento||'—')+'</span></div>'
-    +(t.usuarioNombre?('<div class="row"><span class="meta-l">👤 Téc: '+esc(t.usuarioNombre)+'</span></div>'):'')
+    +(t.usuarioNombre?('<div class="row"><span class="meta-l">👤 Ingeniero responsable: '+esc(t.usuarioNombre)+'</span></div>'):'')
     +'<div class="row">'+((nArts||t.articulosOtro)?('<span class="meta-l">📦 '+(t.articulosOtro?'Otro':(nArts+' artículo(s)'))+'</span>'):'')+(nParts?('<span class="chip">👷 '+nParts+' participante(s)</span>'):'')+'</div>'
   +'</div>';
 }
@@ -652,20 +654,20 @@ async function descargarReporteTickets(){
     if(!S.completo){ ws.mergeCells('A3:E3'); ws.getCell('A3').value='(Solo tus tickets y en los que participas)'; ws.getCell('A3').font={italic:true,color:{argb:'FF8094A6'}}; }
     var rk=S.completo?4:5;
     // KPIs
-    var kpis=[['Tickets',all.length],['Abiertos',all.filter(function(t){return t.estatus==='Abierto';}).length],['Atendidos',atend.length],['Cancelados',all.filter(function(t){return t.estatus==='Cancelado';}).length],['Tiempo prom. atención',fmtHrsNum(promAt)],['Mano de obra total',fmtHrsNum(manoObra)]];
+    var kpis=[['Tickets',all.length],['En proceso',all.filter(function(t){return t.estatus==='Abierto';}).length],['Atendidos',atend.length],['Cancelados',all.filter(function(t){return t.estatus==='Cancelado';}).length],['Tiempo prom. atención',fmtHrsNum(promAt)],['Horas de resolución total',fmtHrsNum(manoObra)]];
     var hk=ws.getRow(rk); hk.getCell(1).value='Indicador'; hk.getCell(2).value='Valor'; hdrRowStyle({eachCell:function(f){f(hk.getCell(1));f(hk.getCell(2));}});
     kpis.forEach(function(kv,i){ var r=ws.getRow(rk+1+i); r.getCell(1).value=kv[0]; r.getCell(2).value=kv[1]; });
     bordea(ws,rk,rk+kpis.length,1,2);
 
-    // Mano de obra por técnico responsable
+    // Horas de resolución por ingeniero responsable
     var porU={};
     all.forEach(function(t){ if(!t.usuarioCorreo) return; var k=lc(t.usuarioCorreo); if(!S.completo && k!==me) return;
       if(!porU[k]) porU[k]={nombre:t.usuarioNombre||t.usuarioCorreo||k, tickets:0, atend:0, horas:0};
       porU[k].tickets++; if(t.estatus==='Atendido'){ porU[k].atend++; porU[k].horas+=horasAtencion(t); } });
     var arrU=Object.keys(porU).map(function(k){return porU[k];}).sort(function(a,b){return b.horas-a.horas;});
     var rt=rk+kpis.length+2;
-    ws.mergeCells('A'+rt+':E'+rt); ws.getCell('A'+rt).value='Mano de obra por técnico responsable'; ws.getCell('A'+rt).font={bold:true,size:12};
-    var htr=ws.getRow(rt+1); htr.values=['Técnico','Tickets','Atendidos','Mano de obra (h)','Prom. (h)']; hdrRowStyle(htr);
+    ws.mergeCells('A'+rt+':E'+rt); ws.getCell('A'+rt).value='Horas de resolución por ingeniero responsable'; ws.getCell('A'+rt).font={bold:true,size:12};
+    var htr=ws.getRow(rt+1); htr.values=['Ingeniero responsable','Tickets','Atendidos','Horas de resolución (h)','Prom. (h)']; hdrRowStyle(htr);
     arrU.forEach(function(x,i){ var r=ws.getRow(rt+2+i); r.values=[x.nombre,x.tickets,x.atend,Math.round(x.horas*10)/10,Math.round((x.atend?x.horas/x.atend:0)*10)/10]; });
     bordea(ws,rt+1,rt+1+arrU.length,1,5);
 
@@ -677,7 +679,7 @@ async function descargarReporteTickets(){
     var arrP=Object.keys(porP).map(function(k){return porP[k];}).sort(function(a,b){return b.horas-a.horas;});
     var rp=rt+2+arrU.length+2;
     ws.mergeCells('A'+rp+':E'+rp); ws.getCell('A'+rp).value='Participación de ingenieros'; ws.getCell('A'+rp).font={bold:true,size:12};
-    var hpr=ws.getRow(rp+1); hpr.values=['Participante','Participaciones','Mano de obra atendidos (h)']; hdrRowStyle({eachCell:function(f){f(hpr.getCell(1));f(hpr.getCell(2));f(hpr.getCell(3));}});
+    var hpr=ws.getRow(rp+1); hpr.values=['Participante','Participaciones','Horas de resolución atendidos (h)']; hdrRowStyle({eachCell:function(f){f(hpr.getCell(1));f(hpr.getCell(2));f(hpr.getCell(3));}});
     arrP.forEach(function(x,i){ var r=ws.getRow(rp+2+i); r.values=[x.nombre,x.part,Math.round(x.horas*10)/10]; });
     bordea(ws,rp+1,rp+1+arrP.length,1,3);
 
@@ -685,12 +687,12 @@ async function descargarReporteTickets(){
     var wd=wb.addWorksheet('Detalle');
     wd.columns=[{width:16},{width:18},{width:12},{width:24},{width:22},{width:26},{width:50},{width:16}];
     wd.mergeCells('A1:H1'); wd.getCell('A1').value='Detalle de tickets — '+periodoLbl(); wd.getCell('A1').font={bold:true,size:13};
-    var dh=wd.getRow(3); dh.values=['Folio','Fecha registro','Estatus','Tipo de ticket','Técnico responsable','Participantes','Descripción','Mano de obra (h)']; hdrRowStyle(dh);
+    var dh=wd.getRow(3); dh.values=['Folio','Fecha registro','Estatus','Tipo de ticket','Ingeniero responsable','Participantes','Descripción','Horas de resolución (h)']; hdrRowStyle(dh);
     var dall=all.slice().sort(function(a,b){ return (new Date(b.fechaRegistro||0))-(new Date(a.fechaRegistro||0)); });
     dall.forEach(function(t,i){
       var r=wd.getRow(4+i);
       var parts=(t.participantes||[]).map(function(p){return p.nombre||p.correo;}).join(', ');
-      r.values=[t.folio, fmtDT(t.fechaRegistro), t.estatus, t.tipo||'—', t.usuarioNombre||'—', parts||'—', t.descripcion||'—', (t.estatus==='Atendido'?Math.round(horasAtencion(t)*10)/10:'')];
+      r.values=[t.folio, fmtDT(t.fechaRegistro), estLabel(t.estatus), t.tipo||'—', t.usuarioNombre||'—', parts||'—', t.descripcion||'—', (t.estatus==='Atendido'?Math.round(horasAtencion(t)*10)/10:'')];
       r.getCell(7).alignment={wrapText:true};
       var col=(EST_COLOR[t.estatus]||'#888').replace('#','FF');
       var ec=r.getCell(3); ec.fill={type:'pattern',pattern:'solid',fgColor:{argb:col}}; ec.font={bold:true,color:{argb:WHITE}}; ec.alignment={horizontal:'center'};
@@ -726,17 +728,17 @@ function renderReportes(){
     +'<button class="btn btn-sm" id="btn-rep-xls" onclick="descargarReporteTickets()" style="margin-left:auto;">⬇️ Descargar Excel</button></div>';
   if(!S.completo) h+='<div style="color:var(--dim);font-size:.8rem;margin-bottom:12px;">Mostrando solo tus tickets y en los que participas.</div>';
   h+='<div class="kpi-row">'
-    +kpi(all.length,'Tickets')+kpi(abiertos,'Abiertos')+kpi(atend.length,'Atendidos')+kpi(cancel,'Cancelados')
-    +kpi(fmtHrsNum(promAt),'Tiempo prom. de atención')+kpi(fmtHrsNum(manoObra),'Mano de obra total')
+    +kpi(all.length,'Tickets')+kpi(abiertos,'En proceso')+kpi(atend.length,'Atendidos')+kpi(cancel,'Cancelados')
+    +kpi(fmtHrsNum(promAt),'Tiempo prom. de atención')+kpi(fmtHrsNum(manoObra),'Horas de resolución total')
   +'</div>';
 
-  // Mano de obra por usuario (quien levanta el ticket)
+  // Horas de resolución por usuario (quien levanta el ticket)
   var porU={};
   all.forEach(function(t){ if(!t.usuarioCorreo) return; var k=lc(t.usuarioCorreo); if(!S.completo && k!==me) return;
     if(!porU[k]) porU[k]={correo:k, nombre:t.usuarioNombre||t.usuarioCorreo||k, tickets:0, atend:0, horas:0};
     porU[k].tickets++; if(t.estatus==='Atendido'){ porU[k].atend++; porU[k].horas+=horasAtencion(t); } });
   var arrU=Object.keys(porU).map(function(k){return porU[k];}).sort(function(a,b){return b.horas-a.horas;});
-  h+='<div class="rep-card"><h4>Mano de obra por técnico responsable <span style="font-weight:400;color:var(--muted);font-size:.74rem;">(clic en una fila para ver el detalle)</span></h4><table class="rtab"><tr><th>Técnico</th><th class="num">Tickets</th><th class="num">Atendidos</th><th class="num">Mano de obra</th><th class="num">Prom.</th></tr>';
+  h+='<div class="rep-card"><h4>Horas de resolución por ingeniero responsable <span style="font-weight:400;color:var(--muted);font-size:.74rem;">(clic en una fila para ver el detalle)</span></h4><table class="rtab"><tr><th>Ingeniero responsable</th><th class="num">Tickets</th><th class="num">Atendidos</th><th class="num">Horas de resolución</th><th class="num">Prom.</th></tr>';
   if(arrU.length){ arrU.forEach(function(x){ var k=x.correo, exp=(S.repExpTec===k);
       h+='<tr class="rep-row" onclick="toggleRepTec(\''+esc(k)+'\')"><td>'+(exp?'▾ ':'▸ ')+esc(x.nombre)+'</td><td class="num">'+x.tickets+'</td><td class="num">'+x.atend+'</td><td class="num">'+fmtHrsNum(x.horas)+'</td><td class="num">'+fmtHrsNum(x.atend?x.horas/x.atend:0)+'</td></tr>';
       if(exp){ h+=repDetalleHTML(all.filter(function(t){return lc(t.usuarioCorreo)===k;}),5); }
@@ -749,7 +751,7 @@ function renderReportes(){
     if(!porP[k]) porP[k]={clave:k, nombre:p.nombre||p.correo||k, part:0, horas:0};
     porP[k].part++; if(t.estatus==='Atendido') porP[k].horas+=horasAtencion(t); }); });
   var arrP=Object.keys(porP).map(function(k){return porP[k];}).sort(function(a,b){return b.horas-a.horas;});
-  h+='<div class="rep-card"><h4>Participación de ingenieros <span style="font-weight:400;color:var(--muted);font-size:.74rem;">(clic en una fila para ver el detalle)</span></h4><table class="rtab"><tr><th>Participante</th><th class="num">Participaciones</th><th class="num">Mano de obra (atendidos)</th></tr>';
+  h+='<div class="rep-card"><h4>Participación de ingenieros <span style="font-weight:400;color:var(--muted);font-size:.74rem;">(clic en una fila para ver el detalle)</span></h4><table class="rtab"><tr><th>Participante</th><th class="num">Participaciones</th><th class="num">Horas de resolución (atendidos)</th></tr>';
   if(arrP.length){ arrP.forEach(function(x){ var k=x.clave, exp=(S.repExpPart===k);
       h+='<tr class="rep-row" onclick="toggleRepPart(\''+esc(k)+'\')"><td>'+(exp?'▾ ':'▸ ')+esc(x.nombre)+'</td><td class="num">'+x.part+'</td><td class="num">'+fmtHrsNum(x.horas)+'</td></tr>';
       if(exp){ h+=repDetalleHTML(all.filter(function(t){return (t.participantes||[]).some(function(p){return (lc(p.correo)||lc(p.nombre))===k;});}),3); }
@@ -808,7 +810,7 @@ function abrirNuevo(){
     sel.innerHTML='<option value="">Selecciona…</option>'+(S.solicitantes||[]).map(function(u){ return '<option value="'+esc(u.correo)+'" data-nom="'+esc(u.nombre)+'">'+esc(u.nombre)+'</option>'; }).join('');
     sel.value=''; fSol.value=''; fSol.disabled=false; fSolM.value='';
   }
-  // Técnico responsable: en modo solicitar se oculta (se asigna después); en ingeniería es un selector
+  // Ingeniero responsable: en modo solicitar se oculta (se asigna después); en ingeniería es un selector
   var fldTec=document.getElementById('fld-tecnico');
   if(esSolic){ if(fldTec) fldTec.style.display='none'; }
   else {
@@ -961,7 +963,7 @@ async function crearTicket(){
   if(!solicita){ err.textContent=esOtroSolic?'Escribe quién solicita.':'Selecciona quién solicita.'; return; }
   if(!esSolic && !esOtroSolic && !solicitaMail){ err.textContent='Selecciona un usuario solicitante (o marca «Otro»).'; return; }
   if(!depto){ err.textContent='Escribe el departamento / cliente.'; return; }
-  if(!esSolic && !tecCorreo){ err.textContent='Selecciona el técnico responsable.'; return; }
+  if(!esSolic && !tecCorreo){ err.textContent='Selecciona el ingeniero responsable.'; return; }
   if(esOtro){ if(!artOtro){ err.textContent='Especifica el artículo / equipo.'; return; } }
   else if(!arts.length){ err.textContent='Agrega al menos un número de artículo (o marca «Otro»).'; return; }
   if(!desc){ err.textContent='Escribe la descripción detallada.'; return; }
@@ -1118,7 +1120,7 @@ function pintarDetalle(){
   else if(t.estatus==='Concluido'){ h+='<div class="aviso" style="background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.35);color:#c4b5fd;"><b>Ticket concluido por Ingeniería</b> — pendiente de que el solicitante confirme y lo cierre.'+(t.comentarioConclusion?('<br><b>Comentarios:</b> '+esc(t.comentarioConclusion)):'')+'</div>'; }
 
   h+='<div class="d-sec"><div class="row" style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;">'
-    +'<span class="st" style="background:'+hex2rgba(EST_COLOR[t.estatus],.16)+';color:'+(EST_COLOR[t.estatus]||'#888')+'">'+esc(t.estatus)+'</span>'
+    +'<span class="st" style="background:'+hex2rgba(EST_COLOR[t.estatus],.16)+';color:'+(EST_COLOR[t.estatus]||'#888')+'">'+esc(estLabel(t.estatus))+'</span>'
     +'<span class="tag" style="background:'+hex2rgba(PRIO_COLOR[t.prioridad],.16)+';color:'+(PRIO_COLOR[t.prioridad]||'#888')+'">Prioridad '+esc(t.prioridad)+'</span>'
   +'</div></div>';
 
@@ -1126,7 +1128,7 @@ function pintarDetalle(){
     +dF('Tipo de ticket',t.tipo)
     +dF('Solicita', t.solicita+(t.solicitaCorreo?(' · '+t.solicitaCorreo):''))
     +dF('Departamento / Cliente',t.departamento)
-    +dF('Técnico responsable', t.usuarioNombre ? (t.usuarioNombre+(t.usuarioCorreo?(' · '+t.usuarioCorreo):'')) : '— (sin asignar)')
+    +dF('Ingeniero responsable', t.usuarioNombre ? (t.usuarioNombre+(t.usuarioCorreo?(' · '+t.usuarioCorreo):'')) : '— (sin asignar)')
   +'</div>';
 
   h+='<div class="d-sec"><div class="k">Artículos / Equipo</div>';
@@ -1153,7 +1155,7 @@ function pintarDetalle(){
       b+='<button class="btn btn-sm btn-ok" onclick="abrirAsignar()">✔ Asignar</button>';
     } else if(t.estatus==='Abierto' && (soyCreador || t.origen==='Solicitud')){
       b+='<button class="btn btn-sm btn-danger" onclick="pedirAccion(\'cancelar\')">✕ Cancelar ticket</button>';
-      if(tieneCuenta){ b+='<button class="btn btn-sm btn-ok" onclick="pedirAccion(\'concluir\')">✔ Concluir (lo cierra el solicitante)</button>'; }
+      if(tieneCuenta){ b+='<button class="btn btn-sm btn-ok" onclick="pedirAccion(\'concluir\')">✔ Continuar seguimiento ticket (lo cierra el solicitante)</button>'; }
       else { b+='<button class="btn btn-sm btn-ok" onclick="pedirAccion(\'cerrar\')">✔ Cerrar ticket</button>'; }
     } else if(t.estatus==='Concluido' && S.completo){
       // El solicitante es quien cierra; el admin puede forzar el cierre si es necesario
@@ -1162,11 +1164,11 @@ function pintarDetalle(){
   } else {
     // Pantalla de Solicitar Ticket: el solicitante cierra sus tickets Concluidos
     if(t.estatus==='Concluido' && t.solicitaCorreo===S.user.email){
-      b+='<button class="btn btn-sm btn-ok" onclick="pedirAccion(\'cerrar\')">✔ Confirmar atención y cerrar</button>';
+      b+='<button class="btn btn-sm btn-ok" onclick="pedirAccion(\'cerrar\')">✔ Confirmar atención y cerrar ticket</button>';
     }
   }
   if(t.tipo===EVAL_TIPO_TICKET && MODO!=='solicitar'){ b+='<button class="btn btn-sm" onclick="reimprimirEvaluacion(\''+esc(t.folio)+'\')">🖨️ Comprobante</button>'; }
-  b+='<button class="btn btn-sm btn-ghost" onclick="cerrar(\'m-det\')">Cerrar</button>';
+  /* boton "Cerrar" quitado: se usa la X del modal */
   ft.innerHTML=b;
 }
 async function reimprimirEvaluacion(ticketFolio){
@@ -1241,7 +1243,7 @@ function abrirAsignar(){
     var selTec=document.getElementById('asig-tec'); selTec.innerHTML='<option value="">Selecciona…</option>'+S.ingenieros.map(function(x){return '<option value="'+esc(x.correo)+'" data-nom="'+esc(x.nombre)+'">'+esc(x.nombre)+'</option>';}).join(''); selTec.value='';
   } else {
     fld.style.display='none';
-    nota.style.display='block'; nota.innerHTML='Se te asignará a ti como <b>técnico responsable</b>: '+esc(S.user.nombre);
+    nota.style.display='block'; nota.innerHTML='Se te asignará a ti como <b>ingeniero responsable</b>: '+esc(S.user.nombre);
   }
   S.partSel={}; S.partFiltroSkill='';
   var selSk=document.getElementById('asig-skill'); selSk.innerHTML='<option value="">Filtrar por skill: todas</option>'+S.skills.map(function(s){return '<option>'+esc(s)+'</option>';}).join(''); selSk.value='';
@@ -1251,7 +1253,7 @@ function abrirAsignar(){
 function renderAsigParts(){
   var cont=document.getElementById('asig-parts');
   if(!S.ingenieros.length){ cont.innerHTML='<span style="color:var(--muted);font-size:.78rem;">No hay ingenieros dados de alta.</span>'; return; }
-  // Técnico responsable efectivo: no puede seleccionarse también como participante
+  // Ingeniero responsable efectivo: no puede seleccionarse también como participante
   var tecCorreo = S.completo ? ((document.getElementById('asig-tec')||{}).value||'') : S.user.email;
   tecCorreo=lc(tecCorreo);
   if(tecCorreo && S.partSel) S.partSel[tecCorreo]=false;   // quitarlo si estaba marcado
@@ -1261,7 +1263,7 @@ function renderAsigParts(){
   cont.innerHTML=list.map(function(x){
     var tags=(x.skills||[]).length?'<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">'+x.skills.map(function(s){return '<span class="chip" style="font-size:.6rem;">'+esc(s)+'</span>';}).join('')+'</div>':'';
     var esTec=(lc(x.correo)===tecCorreo);
-    var nota=esTec?' <span style="color:var(--accent-l);font-size:.62rem;font-weight:700;">(técnico responsable)</span>':'';
+    var nota=esTec?' <span style="color:var(--accent-l);font-size:.62rem;font-weight:700;">(ingeniero responsable)</span>':'';
     return '<label class="part-chk" style="flex-direction:column;align-items:flex-start;'+(esTec?'opacity:.6;':'')+'"><span style="display:flex;align-items:center;gap:7px;"><input type="checkbox" value="'+esc(x.correo)+'" data-nom="'+esc(x.nombre)+'" '+((!esTec&&S.partSel[x.correo])?'checked':'')+(esTec?' disabled':'')+' onchange="S.partSel[this.value]=this.checked;"> '+esc(x.nombre)+nota+'</span>'+tags+'</label>';
   }).join('');
 }
@@ -1272,7 +1274,7 @@ async function asignarConfirmar(){
   if(S.completo){
     var selTec=document.getElementById('asig-tec'); tecCorreo=selTec.value||'';
     tecNombre=(selTec.selectedIndex>0)?(selTec.options[selTec.selectedIndex].getAttribute('data-nom')||''):'';
-    if(!tecCorreo){ err.textContent='Selecciona el técnico responsable.'; return; }
+    if(!tecCorreo){ err.textContent='Selecciona el ingeniero responsable.'; return; }
   } else {
     // Acceso solo lectura: se autoasigna
     tecCorreo=S.user.email; tecNombre=S.user.nombre;
