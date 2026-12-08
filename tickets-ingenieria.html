@@ -235,6 +235,7 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit;}
         </div>
       </div>
       <div class="fld"><label>Descripción detallada de la solicitud <span class="req">*</span></label><textarea class="inp" id="f-desc" rows="4" placeholder="Describe la solicitud"></textarea></div>
+      <div class="fld"><label>Adjuntos (documentos / imágenes) — opcional</label><input type="file" id="f-files" multiple class="inp" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></div>
       <div class="fld" id="fld-parts">
         <label>Participantes (ingenieros)</label>
         <select class="inp" id="f-part-skill" onchange="S.partFiltroSkill=this.value;renderParts();" style="width:auto;min-width:200px;margin-bottom:8px;"><option value="">Filtrar por skill: todas</option></select>
@@ -312,6 +313,7 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit;}
     <div class="modal-hd"><h3 id="acc-ttl">Acción</h3><button class="x" onclick="cerrar('m-acc')">✕</button></div>
     <div class="modal-bd">
       <div class="fld"><label id="acc-lbl">Comentario</label><textarea class="inp" id="acc-txt" rows="4"></textarea></div>
+      <div class="fld" id="acc-files-fld" style="display:none;"><label>Adjuntos (documentos / imágenes) — opcional</label><input type="file" id="acc-files" multiple class="inp" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></div>
       <div style="color:#fca5a5;font-size:.8rem;min-height:18px;" id="acc-err"></div>
     </div>
     <div class="modal-ft">
@@ -432,6 +434,17 @@ async function listCreate(lista,fields){ var r=await spCall('create',{lista:list
 async function listUpdate(lista,id,fields){ return spCall('update',{lista:lista, itemId:id, fields:fields}); }
 async function listDelete(lista,id){ return spCall('delete',{lista:lista, itemId:id}); }
 
+/* ---------- adjuntos (documentos/imágenes) ---------- */
+var ADJ_CARPETA='TicketsAdjuntos';
+var ADJ_MAX=15*1024*1024;
+function fileB64(file){ return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ res(String(r.result).split(',')[1]||''); }; r.onerror=rej; r.readAsDataURL(file); }); }
+async function subirArchivo(carpeta,itemId,file,prefijo){ var b64=await fileB64(file); var safe=(file.name||'archivo').replace(/[^\w.\- áéíóúÁÉÍÓÚñÑ]/g,'_'); var up=await spCall('uploadAttachment',{carpeta:carpeta,itemId:String(itemId),fileName:(prefijo||'')+safe,contentBase64:b64}); return (up&&up.id)?{id:up.id,nombre:(file.name||safe)}:null; }
+async function verArchivo(ref){ try{ var r=await spCall('getFileBase64',{driveId:ref}); if(r&&r.base64){ var mime=r.mime||'application/octet-stream'; var bin=atob(r.base64); var ar=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++)ar[i]=bin.charCodeAt(i); var blob=new Blob([ar],{type:mime}); var url=URL.createObjectURL(blob); window.open(url,'_blank'); setTimeout(function(){URL.revokeObjectURL(url);},60000); } else toast('No se pudo abrir'); }catch(e){ toast('No se pudo abrir'); } }
+function parseAdj(raw){ try{ var a=JSON.parse(raw||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+async function subirAdjuntos(ticketId, fileList, momento){ var out=[]; if(!fileList) return out; for(var i=0;i<fileList.length;i++){ var fl=fileList[i]; if(fl.size>ADJ_MAX){ toast('«'+(fl.name||'archivo')+'» supera 15 MB, se omitió.'); continue; } try{ var r=await subirArchivo(ADJ_CARPETA, ticketId, fl, ''); if(r) out.push({id:r.id, nombre:r.nombre, momento:momento||'', fecha:nowISO(), por:(S.user&&S.user.email)||''}); }catch(e){ console.warn('[adjunto]', e&&e.message); toast('No se pudo subir «'+(fl.name||'archivo')+'»'); } } return out; }
+function esImg(n){ return /\.(png|jpe?g|gif|webp|bmp|heic)$/i.test(n||''); }
+function adjuntosHTML(t){ var a=(t&&t.adjuntos)||[]; if(!a.length) return '<div style="color:var(--muted);font-size:.8rem;">Sin adjuntos.</div>'; return '<div style="display:flex;flex-direction:column;gap:5px;">'+a.map(function(x){ var et=(x.momento==='conclusion')?'🛠️ conclusión':(x.momento==='solicitud'?'📨 solicitud':''); return '<div style="display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:8px;padding:6px 10px;"><span style="flex:1;font-size:.82rem;">'+(esImg(x.nombre)?'🖼️ ':'📎 ')+esc(x.nombre||'archivo')+(et?(' <span style="color:var(--muted);font-size:.72rem;">· '+et+'</span>'):'')+'</span><button class="btn btn-sm" onclick="verArchivo(\''+esc(String(x.id))+'\')">Ver</button></div>'; }).join('')+'</div>'; }
+
 function boot(){
   var par=_parent();
   if(!par){ document.getElementById('body').innerHTML='<div class="empty">Esta pantalla se abre embebida desde el portal. Entra desde el módulo de Ingeniería.</div>'; return; }
@@ -491,6 +504,7 @@ function mapTicket(i){ var f=i.fields||{}; return {
   usuarioNombre:f.TkUsuarioNombre||'', usuarioCorreo:lc(f.TkUsuarioCorreo||''),
   departamento:f.TkDepartamento||'', solicita:f.TkSolicita||'',
   solicitaCorreo:lc(f.TkSolicitaCorreo||''),
+  adjuntos:parseAdj(f.TkAdjuntos),
   articulos:_pj(f.TkArticulos,[]), articulosOtro:f.TkArticulosOtro||'', descripcion:f.TkDescripcion||'',
   participantes:_pj(f.TkParticipantes,[]), estatus:f.TkEstatus||'Abierto',
   origen:f.TkOrigen||'Ingenieria', comentarioRechazo:f.TkComentarioRechazo||'', fechaAsignacion:f.TkFechaAsignacion||'',
@@ -983,7 +997,8 @@ async function crearTicket(){
       TkEstatus:(esSolic?'En proceso':'Abierto'),
       TkFechaRegistro:nowISO()
     };
-    await listCreate(L_TICKETS, fields);
+    var _crT=await listCreate(L_TICKETS, fields);
+    try{ var _ff=document.getElementById('f-files'); if(_crT&&_crT.id&&_ff&&_ff.files&&_ff.files.length){ var _adj=await subirAdjuntos(_crT.id, _ff.files, 'solicitud'); if(_adj.length){ try{ await listUpdate(L_TICKETS, _crT.id, { TkAdjuntos: JSON.stringify(_adj) }); }catch(e){ console.warn('[adj col]', e&&e.message); } } } }catch(e){ console.warn('[adj]', e&&e.message); }
     cerrar('m-new'); await loadData(); toast(esSolic?('Solicitud enviada: '+folio):('Ticket creado: '+folio));
   }catch(e){ err.textContent='No se pudo crear. '+((e&&e.message)||''); }
   finally{ btn.disabled=false; btn.textContent='Crear ticket'; }
@@ -1144,6 +1159,7 @@ function pintarDetalle(){
   else h+='<div style="color:var(--muted);font-size:.8rem;">Sin participantes.</div>';
   h+='</div>';
 
+  h+='<div class="d-sec"><div class="k">Adjuntos</div>'+adjuntosHTML(t)+'</div>';
   document.getElementById('det-bd').innerHTML=h;
   var ft=document.getElementById('det-ft'); var soyCreador=(t.usuarioCorreo===S.user.email);
   var b='';
@@ -1192,6 +1208,7 @@ function pedirAccion(modo){
   document.getElementById('acc-ttl').textContent=l[0];
   document.getElementById('acc-lbl').innerHTML=l[1];
   document.getElementById('acc-txt').value='';
+  try{ var _af=document.getElementById('acc-files'); if(_af) _af.value=''; var _aff=document.getElementById('acc-files-fld'); if(_aff) _aff.style.display=(modo==='concluir'||modo==='cerrar')?'':'none'; }catch(e){}
   document.getElementById('acc-err').textContent='';
   document.getElementById('acc-ok').textContent=l[2];
   abrir('m-acc');
@@ -1223,8 +1240,11 @@ async function accConfirmar(){
         : { TkEstatus:'Atendido', TkComentarioCierre:txt, TkFechaCierre:cierre, TkDias:dias, TkHoras:horas };
       patch={ estatus:fields.TkEstatus, fechaCierre:cierre, dias:dias, horas:horas, motivoCancelacion:fields.TkMotivoCancelacion||t.motivoCancelacion, comentarioCierre:fields.TkComentarioCierre||t.comentarioCierre };
     }
+    var _adjTodos=null;
+    try{ if(modo==='concluir'||modo==='cerrar'){ var _af=document.getElementById('acc-files'); if(_af&&_af.files&&_af.files.length){ var _adj=await subirAdjuntos(t.id, _af.files, 'conclusion'); if(_adj.length){ _adjTodos=(t.adjuntos||[]).concat(_adj); patch.adjuntos=_adjTodos; } } } }catch(e){ console.warn('[adj acc]', e&&e.message); }
     await listUpdate(L_TICKETS, t.id, fields);
     Object.assign(t, patch);
+    if(_adjTodos){ try{ await listUpdate(L_TICKETS, t.id, { TkAdjuntos: JSON.stringify(_adjTodos) }); }catch(e){ console.warn('[adj col]', e&&e.message); } }
     cerrar('m-acc'); pintarDetalle(); render();
     toast(modo==='rechazar'?'Solicitud rechazada':(modo==='cancelar'?'Ticket cancelado':(modo==='concluir'?'Ticket concluido — pendiente de cierre del solicitante':'Ticket cerrado')));
   }catch(e){ err.textContent='No se pudo guardar. '+((e&&e.message)||''); }
