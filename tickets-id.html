@@ -304,7 +304,7 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit;}
 
 <script>
 /* ═══════════════ TICKETS DE INGENIERÍA (embebida) ═══════════════ */
-var L_TICKETS='IDT_Tickets', L_TIPOS='IDT_TiposTicket', L_INGS='IDT_Ingenieros', L_ARTICULOS='Articulos_Sap', L_SKILLS='IDT_Skills';
+var L_TICKETS='IDT_Tickets', L_TIPOS='IDT_TiposTicket', L_INGS='IDT_Ingenieros', L_ARTICULOS='Articulos_Sap', L_SKILLS='IDT_Skills'; var L_SEG='IDT_Seguimiento';
 var L_EVAL='IDT_Evaluaciones', L_CLIENTES='Clientes_Sap', L_CONFIG='Configuracion';
 var L_RPTDEST='IDT_ReporteDestinatarios';
 var EVAL_TIPO_TICKET='Solicitud evaluación de artículos';
@@ -1072,6 +1072,62 @@ async function imprimirEvaluacion(ev){
 
 /* ---------- detalle ---------- */
 function abrirTicket(id){ var t=S.tickets.find(function(x){return String(x.id)===String(id);}); if(!t) return; S.curTicket=t; pintarDetalle(); abrir('m-det'); }
+/* ---------- seguimiento / conversación ---------- */
+function _segDestinatarios(t, rol){
+  var to=[];
+  if(rol==='solicitante'){ if(t.usuarioCorreo){ to=[t.usuarioCorreo]; } else { to=(S.ingenieros||[]).map(function(x){return lc(x.correo);}).filter(Boolean); } }
+  else { if(t.solicitaCorreo) to=[lc(t.solicitaCorreo)]; }
+  var me=lc((S.user&&S.user.email)||''); var seen={}, out=[];
+  to.forEach(function(c){ c=lc(c); if(c && c!==me && !seen[c]){ seen[c]=1; out.push(c); } });
+  return out;
+}
+async function cargarSeguimiento(t){
+  var cont=document.getElementById('det-seg'); if(!cont) return;
+  var msgs=[];
+  try{ var r=await spCall('list',{lista:L_SEG, queryParams:"$expand=fields&$top=500&$filter=fields/SgTicketId eq '"+String(t.id).replace(/'/g,"''")+"'"});
+    msgs=((r&&r.value)||[]).map(function(i){ var f=i.fields||{}; return {autor:f.SgAutor||'', correo:lc(f.SgCorreo||''), rol:f.SgRol||'', mensaje:f.SgMensaje||'', fecha:f.SgFecha||f.Created||'', adjuntos:parseAdj(f.SgAdjuntos)}; });
+  }catch(e){ cont.innerHTML='<div style="color:var(--muted);font-size:.8rem;">No se pudo cargar el seguimiento. ¿Existe la lista '+esc(L_SEG)+'? '+esc((e&&e.message)||'')+'</div>'; return; }
+  msgs.sort(function(a,b){ return (new Date(a.fecha||0))-(new Date(b.fecha||0)); });
+  cont.innerHTML=seguimientoHTML(msgs, t);
+  try{ var w=cont.querySelector('.seg-wrap'); if(w) w.scrollTop=w.scrollHeight; }catch(e){}
+}
+function seguimientoHTML(msgs, t){
+  var me=lc((S.user&&S.user.email)||'');
+  var h='<div class="seg-wrap" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;padding:4px 2px;">';
+  if(!msgs.length){ h+='<div style="color:var(--muted);font-size:.8rem;">Aún no hay mensajes de seguimiento.</div>'; }
+  msgs.forEach(function(m){
+    var mine=(m.correo===me);
+    var who=(m.rol==='ingenieria')?('🛠️ '+esc(m.autor||'Ingeniería')):('🙋 '+esc(m.autor||'Solicitante'));
+    var adj=(m.adjuntos||[]).map(function(x){ return '<button class="btn btn-sm" style="margin:3px 3px 0 0;" onclick="verArchivo(\''+esc(String(x.id))+'\')">'+(esImg(x.nombre)?'🖼️ ':'📎 ')+esc(x.nombre||'archivo')+'</button>'; }).join('');
+    h+='<div style="align-self:'+(mine?'flex-end':'flex-start')+';max-width:85%;background:'+(mine?'rgba(31,111,235,.12)':'var(--panel)')+';border:1px solid var(--border);border-radius:10px;padding:8px 10px;"><div style="font-size:.72rem;color:var(--muted);margin-bottom:3px;">'+who+' · '+fmtDT(m.fecha)+'</div><div style="font-size:.84rem;white-space:pre-wrap;word-break:break-word;">'+esc(m.mensaje||'')+'</div>'+(adj?('<div style="margin-top:4px;">'+adj+'</div>'):'')+'</div>';
+  });
+  h+='</div>';
+  var cerrado=(t.estatus==='Atendido'||t.estatus==='Cancelado'||t.estatus==='Rechazado');
+  if(!cerrado){
+    var lbl=(MODO==='solicitar')?'📨 Solicitar seguimiento':'📨 Responder';
+    h+='<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;"><textarea class="inp" id="seg-txt" rows="2" placeholder="Escribe un comentario de seguimiento…"></textarea><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><input type="file" id="seg-files" multiple class="inp" style="flex:1;min-width:160px;" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"><button class="btn btn-sm btn-ok" id="seg-btn" onclick="enviarSeguimiento()">'+lbl+'</button></div><div id="seg-err" style="color:#fca5a5;font-size:.76rem;"></div></div>';
+  } else { h+='<div style="margin-top:6px;color:var(--muted);font-size:.78rem;">El ticket está '+esc(estLabel(t.estatus))+'; la conversación es de solo lectura.</div>'; }
+  return h;
+}
+async function enviarSeguimiento(){
+  var t=S.curTicket; if(!t) return;
+  var err=document.getElementById('seg-err'); if(err) err.textContent='';
+  var txtEl=document.getElementById('seg-txt'); var filesEl=document.getElementById('seg-files');
+  var txt=(txtEl?txtEl.value:'').trim(); var hayFiles=!!(filesEl&&filesEl.files&&filesEl.files.length);
+  if(!txt && !hayFiles){ if(err) err.textContent='Escribe un comentario o adjunta un archivo.'; return; }
+  var btn=document.getElementById('seg-btn'); var lbl=(MODO==='solicitar')?'📨 Solicitar seguimiento':'📨 Responder'; if(btn){ btn.disabled=true; btn.textContent='Enviando…'; }
+  try{
+    var rol=(MODO==='solicitar')?'solicitante':'ingenieria';
+    var adj=hayFiles ? await subirAdjuntos(t.id, filesEl.files, 'seguimiento') : [];
+    var dest=_segDestinatarios(t, rol);
+    var fields={ Title:(t.folio||('#'+t.id)), SgTicketId:String(t.id), SgFolio:(t.folio||''), SgAutor:((S.user&&S.user.nombre)||(S.user&&S.user.email)||''), SgCorreo:((S.user&&S.user.email)||''), SgRol:rol, SgMensaje:txt, SgFecha:nowISO(), SgAdjuntos:JSON.stringify(adj), SgNotificarA:dest.join(';') };
+    await listCreate(L_SEG, fields);
+    if(txtEl) txtEl.value=''; if(filesEl) filesEl.value='';
+    await cargarSeguimiento(t);
+    toast('Seguimiento enviado'+(dest.length?(' · se notificó a '+dest.length+' destinatario(s)'):''));
+  }catch(e){ if(err) err.textContent='No se pudo enviar. '+((e&&e.message)||''); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent=lbl; } }
+}
 function pintarDetalle(){
   var t=S.curTicket; if(!t) return;
   document.getElementById('det-ttl').textContent=t.tipo||'Ticket';
@@ -1110,7 +1166,9 @@ function pintarDetalle(){
   h+='</div>';
 
   h+='<div class="d-sec"><div class="k">Adjuntos</div>'+adjuntosHTML(t)+'</div>';
+  h+='<div class="d-sec"><div class="k">Seguimiento / conversación</div><div id="det-seg"><div style="color:var(--muted);font-size:.8rem;">Cargando…</div></div></div>';
   document.getElementById('det-bd').innerHTML=h;
+  try{ cargarSeguimiento(t); }catch(e){}
   var ft=document.getElementById('det-ft'); var soyCreador=(t.usuarioCorreo===S.user.email);
   var b='';
   var tieneCuenta=!!(t.solicitaCorreo);       // solicitante con cuenta/correo → él cierra
