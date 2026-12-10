@@ -700,19 +700,21 @@ async function descargarReporteTickets(){
 
     /* ---- Hoja Detalle (un renglón por ticket) ---- */
     var wd=wb.addWorksheet('Detalle');
-    wd.columns=[{width:16},{width:18},{width:12},{width:24},{width:22},{width:26},{width:50},{width:16}];
-    wd.mergeCells('A1:H1'); wd.getCell('A1').value='Detalle de tickets — '+periodoLbl(); wd.getCell('A1').font={bold:true,size:13};
-    var dh=wd.getRow(3); dh.values=['Folio','Fecha registro','Estatus','Tipo de ticket','Ingeniero responsable','Participantes','Descripción','Horas de resolución (h)']; hdrRowStyle(dh);
+    wd.columns=[{width:16},{width:18},{width:12},{width:24},{width:22},{width:26},{width:50},{width:16},{width:34},{width:12}];
+    wd.mergeCells('A1:J1'); wd.getCell('A1').value='Detalle de tickets — '+periodoLbl(); wd.getCell('A1').font={bold:true,size:13};
+    var dh=wd.getRow(3); dh.values=['Folio','Fecha registro','Estatus','Tipo de ticket','Ingeniero responsable','Participantes','Descripción','Horas de resolución (h)','Artículo(s)','Cantidad']; hdrRowStyle(dh);
     var dall=all.slice().sort(function(a,b){ return (new Date(b.fechaRegistro||0))-(new Date(a.fechaRegistro||0)); });
     dall.forEach(function(t,i){
       var r=wd.getRow(4+i);
       var parts=(t.participantes||[]).map(function(p){return p.nombre||p.correo;}).join(', ');
-      r.values=[t.folio, fmtDT(t.fechaRegistro), estLabel(t.estatus), t.tipo||'—', t.usuarioNombre||'—', parts||'—', t.descripcion||'—', (t.estatus==='Atendido'?Math.round(horasAtencion(t)*10)/10:'')];
-      r.getCell(7).alignment={wrapText:true};
+      var artsStr=t.articulosOtro ? ('Otro: '+t.articulosOtro) : ((t.articulos||[]).map(function(a){return (a.num||'')+(a.desc?(' - '+a.desc):'');}).join('; ')||'—');
+      var cantStr=t.articulosOtro ? '' : ((t.articulos||[]).map(function(a){return (a.cantidad||'');}).join('; '));
+      r.values=[t.folio, fmtDT(t.fechaRegistro), estLabel(t.estatus), t.tipo||'—', t.usuarioNombre||'—', parts||'—', t.descripcion||'—', (t.estatus==='Atendido'?Math.round(horasAtencion(t)*10)/10:''), artsStr, cantStr];
+      r.getCell(7).alignment={wrapText:true}; r.getCell(9).alignment={wrapText:true};
       var col=(EST_COLOR[t.estatus]||'#888').replace('#','FF');
       var ec=r.getCell(3); ec.fill={type:'pattern',pattern:'solid',fgColor:{argb:col}}; ec.font={bold:true,color:{argb:WHITE}}; ec.alignment={horizontal:'center'};
     });
-    bordea(wd,3,3+dall.length,1,8);
+    bordea(wd,3,3+dall.length,1,10);
     wd.views=[{state:'frozen',ySplit:3}];
 
     var buf=await wb.xlsx.writeBuffer();
@@ -1240,7 +1242,7 @@ function pintarDetalle(){
       b+='<button class="btn btn-sm btn-danger" onclick="pedirAccion(\'cancelar\')">✕ Cancelar ticket</button>';
       if(tieneCuenta){ b+='<button class="btn btn-sm btn-ok" onclick="pedirAccion(\'concluir\')">✔ Continuar seguimiento ticket (lo cierra el solicitante)</button>'; }
       else { b+='<button class="btn btn-sm btn-ok" onclick="pedirAccion(\'cerrar\')">✔ Cerrar ticket</button>'; }
-    } else if(t.estatus==='Concluido' && S.completo){
+    } else if(t.estatus==='Concluido' && (S.user && S.user.esAdmin)){
       // El solicitante es quien cierra; el admin puede forzar el cierre si es necesario
       b+='<button class="btn btn-sm btn-ok" onclick="pedirAccion(\'cerrar\')">✔ Cerrar (forzar)</button>';
     }
