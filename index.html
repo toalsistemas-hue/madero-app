@@ -2432,6 +2432,46 @@ tr:last-child td{border-bottom:none;}
     title="Solicitar Ticket Proyectos"></iframe>
 </div>
 
+<!-- PAGE: TICKETS COTIZACIONES (departamentos nuevos) -->
+<div class="page" id="page-TicketsCotizaciones" style="padding:0;margin:0;position:relative;">
+  <iframe id="tktcot-iframe" src="tickets-cotizaciones.html" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Tickets Cotizaciones"></iframe>
+</div>
+<!-- PAGE: SOLICITAR TICKET COTIZACIONES -->
+<div class="page" id="page-SolicitarTicketCotizaciones" style="padding:0;margin:0;position:relative;">
+  <iframe id="stkcot-iframe" src="tickets-cotizaciones.html?modo=solicitar" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Solicitar Ticket Cotizaciones"></iframe>
+</div>
+<!-- PAGE: TICKETS COMPRAS (departamentos nuevos) -->
+<div class="page" id="page-TicketsCompras" style="padding:0;margin:0;position:relative;">
+  <iframe id="tktcmp-iframe" src="tickets-compras.html" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Tickets Compras"></iframe>
+</div>
+<!-- PAGE: SOLICITAR TICKET COMPRAS -->
+<div class="page" id="page-SolicitarTicketCompras" style="padding:0;margin:0;position:relative;">
+  <iframe id="stkcmp-iframe" src="tickets-compras.html?modo=solicitar" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Solicitar Ticket Compras"></iframe>
+</div>
+<!-- PAGE: TICKETS SISTEMAS (departamentos nuevos) -->
+<div class="page" id="page-TicketsSistemas" style="padding:0;margin:0;position:relative;">
+  <iframe id="tktsis-iframe" src="tickets-sistemas.html" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Tickets Sistemas"></iframe>
+</div>
+<!-- PAGE: SOLICITAR TICKET SISTEMAS -->
+<div class="page" id="page-SolicitarTicketSistemas" style="padding:0;margin:0;position:relative;">
+  <iframe id="stksis-iframe" src="tickets-sistemas.html?modo=solicitar" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Solicitar Ticket Sistemas"></iframe>
+</div>
+<!-- PAGE: TICKETS SAP (departamentos nuevos) -->
+<div class="page" id="page-TicketsSAP" style="padding:0;margin:0;position:relative;">
+  <iframe id="tktsap-iframe" src="tickets-sap.html" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Tickets SAP"></iframe>
+</div>
+<!-- PAGE: SOLICITAR TICKET SAP -->
+<div class="page" id="page-SolicitarTicketSAP" style="padding:0;margin:0;position:relative;">
+  <iframe id="stksap-iframe" src="tickets-sap.html?modo=solicitar" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Solicitar Ticket SAP"></iframe>
+</div>
+<!-- PAGE: TICKETS MERCADOTECNIA (departamentos nuevos) -->
+<div class="page" id="page-TicketsMercadotecnia" style="padding:0;margin:0;position:relative;">
+  <iframe id="tktmkt-iframe" src="tickets-mercadotecnia.html" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Tickets Mercadotecnia"></iframe>
+</div>
+<!-- PAGE: SOLICITAR TICKET MERCADOTECNIA -->
+<div class="page" id="page-SolicitarTicketMercadotecnia" style="padding:0;margin:0;position:relative;">
+  <iframe id="stkmkt-iframe" src="tickets-mercadotecnia.html?modo=solicitar" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Solicitar Ticket Mercadotecnia"></iframe>
+</div>
 <!-- PAGE: GARANTÍAS (Ingeniería) -->
 <div class="page" id="page-Garantias" style="padding:0;margin:0;position:relative;">
   <iframe id="gar-iframe" src="garantias.html"
@@ -3769,6 +3809,71 @@ function navigateToPantalla(pantallaID) {
       }
     }
 
+    if (pantallaID==='TicketsCotizaciones') {
+      var _ifr_tktcot = document.getElementById('tktcot-iframe');
+      if (_ifr_tktcot) { _ifr_tktcot.style.display='block';
+        setTimeout(function(){ if(_ifr_tktcot && _ifr_tktcot.contentWindow){ var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsCotizaciones']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
+          _ifr_tktcot.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
+      }
+    }
+    if (pantallaID==='SolicitarTicketCotizaciones') {
+      var _ifr_stkcot = document.getElementById('stkcot-iframe');
+      if (_ifr_stkcot) { _ifr_stkcot.style.display='block';
+        setTimeout(function(){ if(_ifr_stkcot && _ifr_stkcot.contentWindow){ _ifr_stkcot.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:'', isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
+      }
+    }
+    if (pantallaID==='TicketsCompras') {
+      var _ifr_tktcmp = document.getElementById('tktcmp-iframe');
+      if (_ifr_tktcmp) { _ifr_tktcmp.style.display='block';
+        setTimeout(function(){ if(_ifr_tktcmp && _ifr_tktcmp.contentWindow){ var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsCompras']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
+          _ifr_tktcmp.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
+      }
+    }
+    if (pantallaID==='SolicitarTicketCompras') {
+      var _ifr_stkcmp = document.getElementById('stkcmp-iframe');
+      if (_ifr_stkcmp) { _ifr_stkcmp.style.display='block';
+        setTimeout(function(){ if(_ifr_stkcmp && _ifr_stkcmp.contentWindow){ _ifr_stkcmp.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:'', isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
+      }
+    }
+    if (pantallaID==='TicketsSistemas') {
+      var _ifr_tktsis = document.getElementById('tktsis-iframe');
+      if (_ifr_tktsis) { _ifr_tktsis.style.display='block';
+        setTimeout(function(){ if(_ifr_tktsis && _ifr_tktsis.contentWindow){ var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsSistemas']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
+          _ifr_tktsis.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
+      }
+    }
+    if (pantallaID==='SolicitarTicketSistemas') {
+      var _ifr_stksis = document.getElementById('stksis-iframe');
+      if (_ifr_stksis) { _ifr_stksis.style.display='block';
+        setTimeout(function(){ if(_ifr_stksis && _ifr_stksis.contentWindow){ _ifr_stksis.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:'', isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
+      }
+    }
+    if (pantallaID==='TicketsSAP') {
+      var _ifr_tktsap = document.getElementById('tktsap-iframe');
+      if (_ifr_tktsap) { _ifr_tktsap.style.display='block';
+        setTimeout(function(){ if(_ifr_tktsap && _ifr_tktsap.contentWindow){ var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsSAP']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
+          _ifr_tktsap.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
+      }
+    }
+    if (pantallaID==='SolicitarTicketSAP') {
+      var _ifr_stksap = document.getElementById('stksap-iframe');
+      if (_ifr_stksap) { _ifr_stksap.style.display='block';
+        setTimeout(function(){ if(_ifr_stksap && _ifr_stksap.contentWindow){ _ifr_stksap.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:'', isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
+      }
+    }
+    if (pantallaID==='TicketsMercadotecnia') {
+      var _ifr_tktmkt = document.getElementById('tktmkt-iframe');
+      if (_ifr_tktmkt) { _ifr_tktmkt.style.display='block';
+        setTimeout(function(){ if(_ifr_tktmkt && _ifr_tktmkt.contentWindow){ var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsMercadotecnia']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
+          _ifr_tktmkt.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
+      }
+    }
+    if (pantallaID==='SolicitarTicketMercadotecnia') {
+      var _ifr_stkmkt = document.getElementById('stkmkt-iframe');
+      if (_ifr_stkmkt) { _ifr_stkmkt.style.display='block';
+        setTimeout(function(){ if(_ifr_stkmkt && _ifr_stkmkt.contentWindow){ _ifr_stkmkt.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:'', isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
+      }
+    }
     if (pantallaID==='PlaneacionCalidad') {
       if (pcalIfrm) {
         pcalIfrm.style.display = 'block';
@@ -7159,6 +7264,36 @@ window.addEventListener('message', function (e) {
   } catch (_) {}
 });
 
+window.addEventListener('message', function (e) {
+  if (!e.data || e.data.type !== 'COT_READY') return;
+  try { var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsCotizaciones']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
+    if (e.source) e.source.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*');
+  } catch(_){}
+});
+window.addEventListener('message', function (e) {
+  if (!e.data || e.data.type !== 'CMP_READY') return;
+  try { var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsCompras']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
+    if (e.source) e.source.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*');
+  } catch(_){}
+});
+window.addEventListener('message', function (e) {
+  if (!e.data || e.data.type !== 'SIS_READY') return;
+  try { var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsSistemas']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
+    if (e.source) e.source.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*');
+  } catch(_){}
+});
+window.addEventListener('message', function (e) {
+  if (!e.data || e.data.type !== 'TSAP_READY') return;
+  try { var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsSAP']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
+    if (e.source) e.source.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*');
+  } catch(_){}
+});
+window.addEventListener('message', function (e) {
+  if (!e.data || e.data.type !== 'MKT_READY') return;
+  try { var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsMercadotecnia']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
+    if (e.source) e.source.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*');
+  } catch(_){}
+});
 window.addEventListener('message', async function(e) {
   if (!e.data || e.data.type !== 'SP_BRIDGE_REQUEST') return;
   var callId = e.data.callId;
