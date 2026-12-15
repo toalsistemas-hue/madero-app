@@ -2472,6 +2472,14 @@ tr:last-child td{border-bottom:none;}
 <div class="page" id="page-SolicitarTicketMercadotecnia" style="padding:0;margin:0;position:relative;">
   <iframe id="stkmkt-iframe" src="tickets-mercadotecnia.html?modo=solicitar" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Solicitar Ticket Mercadotecnia"></iframe>
 </div>
+<!-- PAGE: TICKETS COMPRAS NACIONAL -->
+<div class="page" id="page-TicketsComprasNacional" style="padding:0;margin:0;position:relative;">
+  <iframe id="tktcmpn-iframe" src="tickets-compras-nacional.html" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Tickets Compras Nacional"></iframe>
+</div>
+<!-- PAGE: SOLICITAR TICKET COMPRAS NACIONAL -->
+<div class="page" id="page-SolicitarTicketComprasNacional" style="padding:0;margin:0;position:relative;">
+  <iframe id="stkcmpn-iframe" src="tickets-compras-nacional.html?modo=solicitar" style="position:fixed;top:0;left:220px;width:calc(100vw - 220px);height:100vh;border:none;display:none;z-index:10;" title="Solicitar Ticket Compras Nacional"></iframe>
+</div>
 <!-- PAGE: GARANTÍAS (Ingeniería) -->
 <div class="page" id="page-Garantias" style="padding:0;margin:0;position:relative;">
   <iframe id="gar-iframe" src="garantias.html"
@@ -3872,6 +3880,19 @@ function navigateToPantalla(pantallaID) {
       var _ifr_stkmkt = document.getElementById('stkmkt-iframe');
       if (_ifr_stkmkt) { _ifr_stkmkt.style.display='block';
         setTimeout(function(){ if(_ifr_stkmkt && _ifr_stkmkt.contentWindow){ _ifr_stkmkt.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:'', isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
+      }
+    }
+    if (pantallaID==='TicketsComprasNacional') {
+      var _ifr_tktcmpn = document.getElementById('tktcmpn-iframe');
+      if (_ifr_tktcmpn) { _ifr_tktcmpn.style.display='block';
+        setTimeout(function(){ if(_ifr_tktcmpn && _ifr_tktcmpn.contentWindow){ var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsComprasNacional']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
+          _ifr_tktcmpn.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
+      }
+    }
+    if (pantallaID==='SolicitarTicketComprasNacional') {
+      var _ifr_stkcmpn = document.getElementById('stkcmpn-iframe');
+      if (_ifr_stkcmpn) { _ifr_stkcmpn.style.display='block';
+        setTimeout(function(){ if(_ifr_stkcmpn && _ifr_stkcmpn.contentWindow){ _ifr_stkcmpn.contentWindow.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:'', isDemoMode: state.isDemoMode||false }, '*'); } }, 400);
       }
     }
     if (pantallaID==='PlaneacionCalidad') {
@@ -7291,6 +7312,12 @@ window.addEventListener('message', function (e) {
 window.addEventListener('message', function (e) {
   if (!e.data || e.data.type !== 'MKT_READY') return;
   try { var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsMercadotecnia']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
+    if (e.source) e.source.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*');
+  } catch(_){}
+});
+window.addEventListener('message', function (e) {
+  if (!e.data || e.data.type !== 'CMPN_READY') return;
+  try { var _nv=(state.currentUser && state.currentUser.pantallas)?(state.currentUser.pantallas['TicketsComprasNacional']||''):''; if(state.currentUser && state.currentUser.esAdmin) _nv='completo';
     if (e.source) e.source.postMessage({ type:'SGD_AUTH', user:{ nombre: state.currentUser?state.currentUser.nombre:"", correo: state.currentUser?(state.currentUser.email||""):"", puesto: state.currentUser?(state.currentUser.puesto||""):"", puestoID: state.currentUser?(state.currentUser.puestoID||""):"", esAdmin: state.currentUser?!!state.currentUser.esAdmin:false }, nivel:_nv, isDemoMode: state.isDemoMode||false }, '*');
   } catch(_){}
 });
