@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tickets Compras — Madero Equipos</title>
+<title>Tickets Compras Internacional — Madero Equipos</title>
 <style>
 :root{
   --bg:#0a0e14; --panel:#0f1824; --card:#111c2b; --border:rgba(255,255,255,.1);
@@ -176,7 +176,7 @@ textarea.inp{resize:vertical;min-height:70px;font-family:inherit;}
 <div id="app">
   <div class="topbar">
     <div class="tb-brand" style="flex:0 0 auto;">
-      <div class="ttl">🎫 Tickets Compras</div>
+      <div class="ttl">🎫 Tickets Compras Internacional</div>
       <div class="sub">Soporte y seguimiento de solicitudes</div>
     </div>
     <nav class="tabs" id="nav-tabs" style="display:flex;gap:6px;flex:1;flex-wrap:wrap;">
@@ -399,7 +399,7 @@ function adjuntosHTML(t){ var a=(t&&t.adjuntos)||[]; if(!a.length) return '<div 
 
 function boot(){
   var par=_parent();
-  if(!par){ document.getElementById('body').innerHTML='<div class="empty">Esta pantalla se abre embebida desde el portal. Entra desde el módulo de Compras.</div>'; return; }
+  if(!par){ document.getElementById('body').innerHTML='<div class="empty">Esta pantalla se abre embebida desde el portal. Entra desde el módulo de Compras Internacional.</div>'; return; }
   par.postMessage({ type:'CMP_READY' }, '*');
   try{ par.postMessage({ type:'GET_THEME' }, '*'); }catch(e){}
   setTimeout(function(){ if(!S.user){ par.postMessage({ type:'CMP_READY' }, '*'); } }, 1200);
@@ -609,12 +609,12 @@ async function descargarReporteTickets(){
     function hdrRowStyle(row,n){ row.eachCell(function(c){ c.fill={type:'pattern',pattern:'solid',fgColor:{argb:BLUE}}; c.font={bold:true,color:{argb:WHITE}}; c.alignment={vertical:'middle'}; c.border=borderAll; }); }
     function bordea(ws,r1,r2,c1,c2){ for(var r=r1;r<=r2;r++){ var row=ws.getRow(r); for(var c=c1;c<=c2;c++){ row.getCell(c).border=borderAll; } } }
 
-    var wb=new ExcelJS.Workbook(); wb.creator='Tickets Compras'; wb.created=new Date();
+    var wb=new ExcelJS.Workbook(); wb.creator='Tickets Compras Internacional'; wb.created=new Date();
 
     /* ---- Hoja Resumen ---- */
     var ws=wb.addWorksheet('Resumen');
     ws.columns=[{width:38},{width:14},{width:14},{width:16},{width:14}];
-    ws.mergeCells('A1:E1'); var c1=ws.getCell('A1'); c1.value='Reporte de Tickets — Compras'; c1.font={bold:true,size:15};
+    ws.mergeCells('A1:E1'); var c1=ws.getCell('A1'); c1.value='Reporte de Tickets — Compras Internacional'; c1.font={bold:true,size:15};
     ws.mergeCells('A2:E2'); ws.getCell('A2').value='Periodo: '+periodoLbl()+'   ·   Generado: '+fmtDT(hoy.toISOString());
     if(!S.completo){ ws.mergeCells('A3:E3'); ws.getCell('A3').value='(Solo tus tickets y en los que participas)'; ws.getCell('A3').font={italic:true,color:{argb:'FF8094A6'}}; }
     var rk=S.completo?4:5;
