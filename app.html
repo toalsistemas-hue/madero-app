@@ -8773,6 +8773,51 @@ function idtMobileOpen(modo){
 }
 function idtMobileClose(modo){ var esSol=(modo==='solicitar'); var ov=document.getElementById(esSol?'sidt-mobile-overlay':'idt-mobile-overlay'); if(ov) ov.style.display='none'; var l=document.getElementById('app-launcher'); if(l) l.style.display='flex'; }
 
+/* ===== Tickets por departamento (móvil): Cotizaciones, Compras (Int./Nac.), Sistemas, SAP, Mercadotecnia ===== */
+var TKT_DEPTS_MOVIL=[
+ {key:'cot', id:'TicketsCotizaciones', solId:'SolicitarTicketCotizaciones', src:'tickets-cotizaciones.html', nombre:'Tickets Cotizaciones', nombreSol:'Solicitar Ticket Cotizaciones', ready:'COT_READY'},
+ {key:'cmp', id:'TicketsCompras', solId:'SolicitarTicketCompras', src:'tickets-compras.html', nombre:'Tickets Compras Internacional', nombreSol:'Solicitar Ticket Compras Internacional', ready:'CMP_READY'},
+ {key:'cmpn', id:'TicketsComprasNacional', solId:'SolicitarTicketComprasNacional', src:'tickets-compras-nacional.html', nombre:'Tickets Compras Nacional', nombreSol:'Solicitar Ticket Compras Nacional', ready:'CMPN_READY'},
+ {key:'sis', id:'TicketsSistemas', solId:'SolicitarTicketSistemas', src:'tickets-sistemas.html', nombre:'Tickets Sistemas', nombreSol:'Solicitar Ticket Sistemas', ready:'SIS_READY'},
+ {key:'sap', id:'TicketsSAP', solId:'SolicitarTicketSAP', src:'tickets-sap.html', nombre:'Tickets SAP', nombreSol:'Solicitar Ticket SAP', ready:'TSAP_READY'},
+ {key:'mkt', id:'TicketsMercadotecnia', solId:'SolicitarTicketMercadotecnia', src:'tickets-mercadotecnia.html', nombre:'Tickets Mercadotecnia', nombreSol:'Solicitar Ticket Mercadotecnia', ready:'MKT_READY'}
+];
+function tktDeptMobileOpen(cfg, esSol){
+  var oid='tktdept-'+cfg.key+(esSol?'-sol':'')+'-overlay';
+  var iid='tktdept-'+cfg.key+(esSol?'-sol':'')+'-iframe';
+  var titulo=esSol?cfg.nombreSol:cfg.nombre;
+  var src=esSol?(cfg.src+'?modo=solicitar'):cfg.src;
+  var ov=document.getElementById(oid);
+  if(!ov){
+    if(typeof _appShowLoading==='function') _appShowLoading('Cargando '+titulo+'…');
+    ov=document.createElement('div'); ov.id=oid; ov.setAttribute('data-tktdept','1');
+    ov.style.cssText='position:fixed;inset:0;z-index:700;background:#0b1220;display:flex;flex-direction:column;';
+    ov.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#00528b;color:#fff;flex:0 0 auto;"><button onclick="tktDeptMobileClose(\''+oid+'\')" style="background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:8px;padding:6px 10px;font-size:1rem;cursor:pointer;">‹ Volver</button><div style="flex:1;font-weight:700;font-size:.95rem;">'+titulo+'</div></div><iframe id="'+iid+'" src="'+src+'" style="flex:1;width:100%;border:0;background:#fff;"></iframe>';
+    document.body.appendChild(ov);
+  } else { ov.style.display='flex'; if(typeof _appHideLoading==='function') _appHideLoading(); }
+}
+function tktDeptMobileClose(oid){ var ov=document.getElementById(oid); if(ov) ov.style.display='none'; var l=document.getElementById('app-launcher'); if(l) l.style.display='flex'; }
+try{ if(typeof APP_PANTALLAS_REGISTRY!=='undefined'){ TKT_DEPTS_MOVIL.forEach(function(c){ if(!APP_PANTALLAS_REGISTRY[c.id]) APP_PANTALLAS_REGISTRY[c.id]={PantallaID:c.id,Nombre:c.nombre,Icono_App:'🎫',Descripcion:c.nombre,Color:'#00528b'}; if(!APP_PANTALLAS_REGISTRY[c.solId]) APP_PANTALLAS_REGISTRY[c.solId]={PantallaID:c.solId,Nombre:c.nombreSol,Icono_App:'📝',Descripcion:c.nombreSol,Color:'#1565C0'}; }); } }catch(e){}
+try{
+  var _origAppLaunchDept=window.appLaunchPantalla;
+  window.appLaunchPantalla=function(pid){
+    for(var i=0;i<TKT_DEPTS_MOVIL.length;i++){ var c=TKT_DEPTS_MOVIL[i];
+      if(pid===c.id){ tktDeptMobileOpen(c,false); return; }
+      if(pid===c.solId){ tktDeptMobileOpen(c,true); return; }
+    }
+    if(typeof _origAppLaunchDept==='function') return _origAppLaunchDept.apply(this, arguments);
+  };
+}catch(e){}
+window.addEventListener('message', function(e){
+  var d=e.data; if(!d||!d.type) return;
+  var isDept=false; for(var i=0;i<TKT_DEPTS_MOVIL.length;i++){ if(TKT_DEPTS_MOVIL[i].ready===d.type){ isDept=true; break; } }
+  if(!isDept) return;
+  try{ if(typeof _appHideLoading==='function') _appHideLoading(); }catch(_){}
+  try{ if(e.source) e.source.postMessage({type:'SET_THEME', tema:(window._appTema||'oscuro')},'*'); }catch(_){}
+  try{ if(e.source) e.source.postMessage({ type:'SGD_AUTH', user:{ nombre:(APP_USER_PROFILE&&APP_USER_PROFILE.nombre)||'', correo:(APP_USER_PROFILE&&(APP_USER_PROFILE.email||APP_USER_PROFILE.usuario))||'', puesto:(APP_USER_PROFILE&&APP_USER_PROFILE.puesto)||'', esAdmin:!!(APP_USER_PROFILE&&APP_USER_PROFILE.esAdmin) }, nivel:'completo', isDemoMode:false },'*'); }catch(_){}
+});
+
+
 // ── Botón ATRÁS de Android: navegar DENTRO de la app en vez de salir y perder la sesión ──
 // Al estar todas las pantallas en un mismo archivo, el back del teléfono descargaba la página
 // (volvía a Microsoft). Interceptamos con el History API: back cierra el modal/overlay o vuelve
@@ -8798,6 +8843,8 @@ function appInitBackHandler(){
       if(iov && iov.style.display!=='none'){ idtMobileClose('ing'); history.pushState({app:'x'},''); return; }
       var siov=document.getElementById('sidt-mobile-overlay');
       if(siov && siov.style.display!=='none'){ idtMobileClose('solicitar'); history.pushState({app:'x'},''); return; }
+      var _deptOv=Array.prototype.slice.call(document.querySelectorAll('[data-tktdept="1"]')).filter(function(o){return o && o.style.display!=='none';})[0];
+      if(_deptOv){ _deptOv.style.display='none'; var _ld=document.getElementById('app-launcher'); if(_ld) _ld.style.display='flex'; history.pushState({app:'x'},''); return; }
       // 3) En FabTracker o Monitor → volver al menú
       var shell=document.getElementById('app-shell-mobile');
       var mon=document.getElementById('monitor-screen');
