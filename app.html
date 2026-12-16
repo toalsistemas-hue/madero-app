@@ -936,7 +936,7 @@ tr:last-child td{border-bottom:none;}
      Pantallas cargadas dinámicamente desde FT_PantallasMovil SP.
 ═══════════════════════════════════════════════════════════════════ -->
 <div id="app-launcher" style="display:none;position:fixed;inset:0;background:#0d1117;
-     z-index:500;display:none;flex-direction:column;align-items:center;">
+     z-index:500;display:none;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;">
 
   <!-- Header del launcher -->
   <div style="width:100%;padding:20px 20px 0;display:flex;align-items:center;justify-content:space-between;">
@@ -967,7 +967,7 @@ tr:last-child td{border-bottom:none;}
 
   <!-- Grid de apps -->
   <div id="launcher-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));
-       gap:14px;width:100%;max-width:480px;padding:0 20px;">
+       gap:14px;width:100%;max-width:480px;padding:0 20px 40px;">
     <!-- Renderizado dinámicamente por appRenderLauncher() -->
   </div>
 
